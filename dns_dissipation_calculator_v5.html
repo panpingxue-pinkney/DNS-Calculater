@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-zh="DNS 有成本有损耗的异构进制计算演示（v5 显式“仓”闭环版）"
+         data-en="DNS Cost-Bearing & Dissipative Numeral System Demo (v5 Explicit Warehouse)">
+    DNS 有成本有损耗的异构进制计算演示（v5 显式“仓”闭环版）
+  </title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      background: #f4f6f9;
+      color: #1f2d3d;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+    }
+    h1 { font-size: 1.48rem; margin-bottom: 6px; color: #0f2b46; }
+    p.subtitle { font-size: 0.88rem; color: #64748b; margin-bottom: 18px; }
+
+    .lang-switch {
+      display: inline-flex; background: #e2e8f0; border-radius: 99px;
+      padding: 4px; gap: 4px; margin-bottom: 14px;
+    }
+    .lang-btn {
+      border: none; background: transparent; padding: 6px 14px;
+      border-radius: 99px; font-size: 0.85rem; font-weight: 600;
+      color: #475569; cursor: pointer; transition: all 0.2s;
+    }
+    .lang-btn.active {
+      background: #0f2b46; color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 43, 70, 0.25);
+    }
+
+    .panel {
+      border: 1px solid #d9e0e8;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .panel-header {
+      background: #f0f4f8;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-header:hover { background: #e4ebf2; }
+    .panel-body { padding: 16px; border-top: 1px solid #e1e6ed; }
+    .panel-body.collapsed { display: none; }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .row label { font-size: 0.9rem; color: #334155; }
+    .input {
+      padding: 6px 10px;
+      border: 1px solid #c4cdd5;
+      border-radius: 4px;
+      font-size: 0.92rem;
+    }
+    .btn {
+      padding: 6px 14px;
+      border: 1px solid #0066cc;
+      background: #0066cc;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #0052a3; }
+    .btn.secondary { background: #fff; color: #334155; border-color: #cbd5e1; }
+    .btn.secondary:hover { background: #f1f5f9; }
+    .btn.success { background: #059669; border-color: #059669; }
+    .btn.success:hover { background: #047857; }
+    .btn.warn { background: #d97706; border-color: #d97706; }
+    .btn.warn:hover { background: #b45309; }
+    .btn.purple { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+    .btn.purple:hover { background: #5b21b6; }
+    .btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn.danger:hover { background: #b91c1c; }
+    .btn.small { padding: 4px 9px; font-size: 0.8rem; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .tip { font-size: 0.82rem; color: #64748b; }
+
+    .layer-table {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #fafbfc;
+      padding: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .layer-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 1fr 1fr 1fr 110px;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 0.86rem;
+    }
+    .layer-row:last-child { border-bottom: none; }
+    .layer-row.header { font-weight: 600; color: #475569; border-bottom: 1px solid #cbd5e1; }
+    .layer-row input {
+      width: 100%;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, monospace;
+    }
+
+    .ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .manual-controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) {
+      .manual-controls-grid { grid-template-columns: 1fr; }
+    }
+    .op-zone {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .op-zone.plus { border-left: 4px solid #059669; background: #f0fdf4; }
+    .op-zone.minus { border-left: 4px solid #d97706; background: #fffbeb; }
+    .op-zone-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #1e293b;
+      display: flex;
+      justify-content: space-between;
+    }
+    .step-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-btn-group input {
+      width: 68px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.86rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 10px;
+      text-align: center;
+    }
+    .stat-card.warehouse { background: #ecfdf5; border-color: #6ee7b7; }
+    .stat-card.highlight { background: #eff6ff; border-color: #93c5fd; }
+    .stat-card.loss { background: #fff7ed; border-color: #fdba74; }
+    .stat-label { font-size: 0.74rem; color: #475569; margin-bottom: 4px; }
+    .stat-val {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f2b46;
+    }
+    .stat-card.warehouse .stat-val { color: #047857; }
+    .stat-card.loss .stat-val { color: #c2410c; }
+
+    .visual-banner {
+      background: linear-gradient(135deg, #0f2b46 0%, #1d4e78 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+    .visual-title {
+      font-size: 0.84rem;
+      color: #bdd6ee;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge-ok { background: #059669; color: #fff; padding: 2px 10px; border-radius: 99px; font-size: 0.75rem; }
+    .badge-err { background: #dc2626; color: #fff; padding: 2px 10px; border-radius: 99px; font-size: 0.75rem; }
+
+    .digits-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .digit-card {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 122px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.25s, transform 0.15s;
+    }
+    .digit-card.chip-zero { background: rgba(51, 65, 85, 0.75); }
+    .digit-card.chip-sub { background: rgba(37, 99, 235, 0.65); border-color: #93c5fd; }
+    .digit-card.chip-latent { background: rgba(217, 119, 6, 0.78); border-color: #fcd34d; }
+    .digit-card.chip-critical { background: rgba(180, 83, 9, 0.92); border-color: #fde68a; }
+    .digit-card.chip-carried { background: rgba(5, 150, 105, 0.85); border-color: #6ee7b7; transform: scale(1.03); }
+
+    .warehouse-chip {
+      background: rgba(16, 185, 129, 0.22);
+      border: 2px dashed #6ee7b7;
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 135px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .warehouse-chip .w-title { font-size: 0.76rem; color: #a7f3d0; font-weight: 600; }
+    .warehouse-chip .w-val { font-family: Consolas, Monaco, monospace; font-size: 1.35rem; font-weight: 700; color: #fff; }
+    .warehouse-chip .w-sub { font-size: 0.66rem; color: #d1fae5; }
+
+    .digit-card .d-level { font-size: 0.74rem; color: #dbeafe; }
+    .digit-card .d-val {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .digit-card .d-state {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.25);
+      color: #f8fafc;
+    }
+    .digit-card .d-sub { font-size: 0.67rem; color: #e2e8f0; text-align: center; }
+
+    .log-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.83rem;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .doc-divider { border: none; border-top: 1px dashed #cbd5e1; margin: 16px 0; }
+    .manifesto-box {
+      background: #f8fafc;
+      border-left: 4px solid #0066cc;
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 0.89rem;
+      line-height: 1.7;
+      color: #1e293b;
+    }
+    .manifesto-box ol { margin: 6px 0 0 18px; padding: 0; }
+    .manifesto-box li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 data-zh="DNS 有成本有损耗的异构进制计算演示（v5）"
+        data-en="DNS Cost-Bearing & Dissipative Numeral System Demo (v5)">
+      DNS 有成本有损耗的异构进制计算演示（v5）
+    </h1>
+    <p class="subtitle"
+       data-zh="显式“仓”闭环版：入仓/出仓无损耗，反复【一键全部进位 ↔ 一键全部退位】直观凸显累计耗散 ｜ 原创：平靴（Pinkney Pan）"
+       data-en="Explicit 'warehouse' closed-loop version: deposit/withdraw are lossless; repeat [Carry All ↔ Borrow All] to reveal accumulated dissipation | Original: Pinkney Pan (平靴)">
+      显式“仓”闭环版：入仓/出仓无损耗，反复【一键全部进位 ↔ 一键全部退位】直观凸显累计耗散 ｜ 原创：平靴（Pinkney Pan）
+    </p>
+
+    <div class="lang-switch" role="group" aria-label="Language Switch">
+      <button class="lang-btn active" data-lang="zh">中文</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+
+    <!-- 面板 1：参数调节 -->
+    <div class="panel">
+      <div class="panel-header" id="param-toggle">
+        <span id="param-title"
+              data-zh="▶ 参数调节（层数 / 默认小数损耗 c1, c2 / 分层微调）"
+              data-en="▶ Parameters (levels / default fractional losses c1, c2 / per-level tuning)">
+          ▶ 参数调节（层数 / 默认小数损耗 c1, c2 / 分层微调）
+        </span>
+        <span class="tip" id="config-summary" data-zh="点击展开" data-en="Click to expand">点击展开</span>
+      </div>
+      <div class="panel-body collapsed" id="param-body">
+        <div class="row">
+          <label data-zh="层数 n:" data-en="Levels n:">层数 n:</label>
+          <input type="number" id="n-input" class="input" min="2" max="10" value="4" style="width:66px;" />
+          <button class="btn secondary" id="apply-n" data-zh="应用层数" data-en="Apply Levels">应用层数</button>
+
+          <label style="margin-left:10px;" data-zh="默认进位损耗 c1:" data-en="Default carry loss c1:">默认进位损耗 c1:</label>
+          <input type="number" id="def-c1" class="input" step="0.01" min="0" value="0.2" style="width:82px;" />
+          <label data-zh="默认退位损耗 c2:" data-en="Default borrow loss c2:">默认退位损耗 c2:</label>
+          <input type="number" id="def-c2" class="input" step="0.01" min="0" value="0.4" style="width:82px;" />
+          <button class="btn secondary" id="apply-def-loss" data-zh="一键同步到各层" data-en="Apply to all levels">一键同步到各层</button>
+        </div>
+
+        <div class="row" style="justify-content: space-between;">
+          <span class="tip"
+                data-zh="进位铸成成本 c = c0 + c1（损耗 c1）；退位归还 建制 + (c0 - c2)（损耗 c2）；出仓与入仓本身无损耗。"
+                data-en="Carry formation cost c = c0 + c1 (loss c1); borrow refunds formation + (c0 - c2) (loss c2); deposit/withdraw themselves are lossless.">
+            进位铸成成本 c = c0 + c1（损耗 c1）；退位归还 建制 + (c0 - c2)（损耗 c2）；出仓与入仓本身无损耗。
+          </span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn secondary" id="reset-cfg-btn" data-zh="重置默认" data-en="Reset Default">重置默认</button>
+            <button class="btn" id="save-cfg-btn" data-zh="保存配置" data-en="Save Config">保存配置</button>
+          </div>
+        </div>
+
+        <div class="layer-table" id="layer-table"></div>
+      </div>
+    </div>
+
+    <!-- 主工作台面板 -->
+    <div class="panel">
+      <div class="panel-header" id="work-toggle">
+        <span id="work-title"
+              data-zh="▼ 计算演示与双账本追踪（显式“仓”闭环工作台）"
+              data-en="▼ Calculation & Dual-Ledger Tracking (Explicit Warehouse Workbench)">
+          ▼ 计算演示与双账本追踪（显式“仓”闭环工作台）
+        </span>
+        <span class="tip" id="manual-status-tip" data-zh="待开始操作" data-en="Not started">待开始操作</span>
+      </div>
+      <div class="panel-body" id="work-body">
+
+        <!-- 顶部控制栏 -->
+        <div class="ctrl-bar">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label><b data-zh="总量 A" data-en="Total A">总量 A</b>
+              <span data-zh="（初始全在仓内）:" data-en=" (initially all in warehouse):">（初始全在仓内）:</span></label>
+            <input type="number" id="input-A" class="input" step="any" min="0" value="10000" style="width:120px;" />
+            <button class="btn success" id="confirm-start-btn"
+                    data-zh="应用总量确认 / 开始操作"
+                    data-en="Confirm Total / Start Operations">应用总量确认 / 开始操作</button>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn warn" id="auto-carry-btn"
+                    data-zh="一键全部进位 ↑" data-en="Carry All ↑"
+                    title-zh="把仓内所有可利用量一次性出仓注入 L0 并逐级进位"
+                    title-en="Withdraw all warehouse balance to L0 and carry through levels">
+              一键全部进位 ↑
+            </button>
+            <button class="btn purple" id="auto-borrow-btn"
+                    data-zh="一键全部退位 ↓" data-en="Borrow All ↓"
+                    title-zh="把 L1+ 全部退位至 L0，再把展板所有余量全部入仓归零"
+                    title-en="Borrow all L1+ back to L0, then return all board residue to warehouse (board → 0)"
+                    disabled>
+              一键全部退位 ↓
+            </button>
+            <button class="btn danger" id="m-reset-btn"
+                    data-zh="重置计数与操作次数" data-en="Reset Counts & Operations">重置计数与操作次数</button>
+          </div>
+        </div>
+
+        <!-- 双账本 + 仓 + 统计 -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label" data-zh="名义总量 A（恒定）" data-en="Nominal Total A (constant)">名义总量 A（恒定）</div>
+            <div class="stat-val" id="stat-A">10000</div>
+          </div>
+          <div class="stat-card highlight">
+            <div class="stat-label" data-zh="当前总可利用量 U" data-en="Current Usable U">当前总可利用量 U</div>
+            <div class="stat-val" id="stat-U">10000</div>
+          </div>
+          <div class="stat-card warehouse">
+            <div class="stat-label" data-zh="仓内余额（待出仓）" data-en="Warehouse Balance (pending)">仓内余额（待出仓）</div>
+            <div class="stat-val" id="stat-pool">10000</div>
+          </div>
+          <div class="stat-card loss">
+            <div class="stat-label" data-zh="累计损耗 Σ(c1+c2)" data-en="Accumulated Loss Σ(c1+c2)">累计损耗 Σ(c1+c2)</div>
+            <div class="stat-val" id="stat-loss">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-zh="总操作次数（含无损）" data-en="Total Operations (incl. lossless)">总操作次数（含无损）</div>
+            <div class="stat-val" id="stat-total-ops">0</div>
+          </div>
+          <div class="stat-card loss">
+            <div class="stat-label" data-zh="产生损耗的操作次数" data-en="Loss-Incurring Operations">产生损耗的操作次数</div>
+            <div class="stat-val" id="stat-loss-ops">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" data-zh="进位 / 退位次数" data-en="Carries / Borrows">进位 / 退位次数</div>
+            <div class="stat-val" id="stat-cb">0 / 0</div>
+          </div>
+        </div>
+
+        <!-- + 区 / - 区 -->
+        <div class="manual-controls-grid">
+          <div class="op-zone plus">
+            <div class="op-zone-title">
+              <span data-zh="【+】出仓加数 / 进位推进区" data-en="[+] Withdraw & Add / Carry Forward">【+】出仓加数 / 进位推进区</span>
+              <span class="tip" style="color:#047857;"
+                    data-zh="从“仓”取出注入 L0，进位损耗 c1"
+                    data-en="Withdraw from warehouse to L0; carry incurs loss c1">
+                从“仓”取出注入 L0，进位损耗 c1
+              </span>
+            </div>
+            <div class="step-btn-group">
+              <button class="btn success small m-step-btn" data-dir="1" data-val="1" disabled>+1</button>
+              <button class="btn success small m-step-btn" data-dir="1" data-val="2" disabled>+2</button>
+              <button class="btn success small m-step-btn" data-dir="1" data-val="5" disabled>+5</button>
+              <button class="btn success small m-step-btn" data-dir="1" data-val="10" disabled>+10</button>
+              <input type="number" id="m-plus-custom" min="0.1" step="any" value="3"
+                     data-zh-ph="自定义" data-en-ph="custom" placeholder="自定义" />
+              <button class="btn success small" id="m-plus-custom-btn"
+                      data-zh="+ 自定义" data-en="+ Custom" disabled>+ 自定义</button>
+            </div>
+          </div>
+
+          <div class="op-zone minus">
+            <div class="op-zone-title">
+              <span data-zh="【-】减数退回“仓” / 退位拆解区" data-en="[-] Subtract back to Warehouse / Borrow Back">【-】减数退回“仓” / 退位拆解区</span>
+              <span class="tip" style="color:#b45309;"
+                    data-zh="退回“仓”无损，拆解退位损耗 c2"
+                    data-en="Deposit is lossless; borrowing incurs loss c2">
+                退回“仓”无损，拆解退位损耗 c2
+              </span>
+            </div>
+            <div class="step-btn-group">
+              <button class="btn warn small m-step-btn" data-dir="-1" data-val="1" disabled>-1</button>
+              <button class="btn warn small m-step-btn" data-dir="-1" data-val="2" disabled>-2</button>
+              <button class="btn warn small m-step-btn" data-dir="-1" data-val="5" disabled>-5</button>
+              <button class="btn warn small m-step-btn" data-dir="-1" data-val="10" disabled>-10</button>
+              <input type="number" id="m-minus-custom" min="0.1" step="any" value="3"
+                     data-zh-ph="自定义" data-en-ph="custom" placeholder="自定义" />
+              <button class="btn warn small" id="m-minus-custom-btn"
+                      data-zh="- 自定义" data-en="- Custom" disabled>- 自定义</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <span><i class="legend-dot" style="background:#334155;"></i><span data-zh="零值" data-en="Zero">零值</span></span>
+          <span><i class="legend-dot" style="background:#2563eb;"></i><span data-zh="亚临界（小于建制）" data-en="Subcritical (below formation)">亚临界（小于建制）</span></span>
+          <span><i class="legend-dot" style="background:#d97706;"></i><span data-zh="潜伏态（达建制，不足铸成）" data-en="Latent (formation met, not enough to mint)">潜伏态（达建制，不足铸成）</span></span>
+          <span><i class="legend-dot" style="background:#b45309;"></i><span data-zh="临近进位" data-en="Near carry">临近进位</span></span>
+          <span><i class="legend-dot" style="background:#059669;"></i><span data-zh="刚触发进位/退位" data-en="Just carried/borrowed">刚触发进位/退位</span></span>
+          <span style="margin-left:auto; color:#64748b;"
+                data-zh="💡 展板主数字向下取整，悬停可看精确小数余额"
+                data-en="💡 Board shows floor; hover to see exact fractional balance">
+            💡 展板主数字向下取整，悬停可看精确小数余额
+          </span>
+        </div>
+
+        <div class="visual-banner">
+          <div class="visual-title">
+            <span id="event-status-text"
+                  data-zh="各层状态（高阶在左，L0 在右，最右侧为“仓”）"
+                  data-en="Level states (higher on left, L0 on right, warehouse rightmost)">
+              各层状态（高阶在左，L0 在右，最右侧为“仓”）
+            </span>
+            <span id="verify-badge" class="badge-ok">✅ U + 累计损耗 = A</span>
+          </div>
+          <div class="digits-strip" id="digits-strip"></div>
+        </div>
+
+        <div class="log-box" id="log-box"
+             data-zh="已就绪：初始资源全部存放在“仓”内。点击【一键全部进位 ↑】→【一键全部退位 ↓】即可循环演示耗散累积！"
+             data-en="Ready: initial resource is fully stored in the warehouse. Click [Carry All ↑] → [Borrow All ↓] to loop and reveal accumulated dissipation!">
+          已就绪：初始资源全部存放在“仓”内。点击【一键全部进位 ↑】→【一键全部退位 ↓】即可循环演示耗散累积！
+        </div>
+      </div>
+    </div>
+
+    <!-- 面板 3：规则说明 -->
+    <div class="panel">
+      <div class="panel-header" id="doc-toggle">
+        <span id="doc-title" data-zh="▶ 规则与公式说明" data-en="▶ Rules & Formulas">▶ 规则与公式说明</span>
+        <span class="tip" data-zh="显式“仓”闭环 · 双账本守恒" data-en="Explicit warehouse closed-loop · dual-ledger conservation">显式“仓”闭环 · 双账本守恒</span>
+      </div>
+      <div class="panel-body collapsed" id="doc-body" style="font-size:0.88rem; line-height:1.7; color:#334155;">
+        <p data-zh="1. 显式“仓”规则：初始时总量 A 全部位于“仓”中（仓 = U₀ = A），各展板均为 0。出仓与入仓本身无消耗。"
+           data-en="1. Explicit warehouse rule: initially, total A is fully in the warehouse (warehouse = U₀ = A), and all boards are 0. Deposit/withdraw themselves consume nothing.">
+          1. 显式“仓”规则：初始时总量 A 全部位于“仓”中（仓 = U₀ = A），各展板均为 0。出仓与入仓本身无消耗。
+        </p>
+        <p style="margin-top:6px;"
+           data-zh="2. 一键全部进位 ↑：将仓内全部余额一次性出仓注入 L0，并逐级完成进位，扣除各次进位损耗 c1。"
+           data-en="2. Carry All ↑: withdraw the entire warehouse balance to L0 and carry through levels, deducting carry losses c1.">
+          2. 一键全部进位 ↑：将仓内全部余额一次性出仓注入 L0，并逐级完成进位，扣除各次进位损耗 c1。
+        </p>
+        <p style="margin-top:6px;"
+           data-zh="3. 一键全部退位 ↓：把 L1 及以上所有进位结构逐级退回 L0（扣除各次退位损耗 c2），再将 L0 及各层所有剩余可用量全部收回到“仓”内，操作后所有展板归 0。"
+           data-en="3. Borrow All ↓: borrow all L1+ structures back to L0 (deducting borrow losses c2), then return all remaining usable amounts on L0 and every level to the warehouse; after the operation all boards become 0.">
+          3. 一键全部退位 ↓：把 L1 及以上所有进位结构逐级退回 L0（扣除各次退位损耗 c2），再将 L0 及各层所有剩余可用量全部收回到“仓”内，操作后所有展板归 0。
+        </p>
+        <p style="margin-top:6px;"
+           data-zh="4. 守恒校验：始终满足 U + 累计损耗 = A，且 仓 = U - 展板当前占用。"
+           data-en="4. Conservation check: always U + accumulated loss = A, and warehouse = U − current board occupancy.">
+          4. 守恒校验：始终满足 U + 累计损耗 = A，且 仓 = U - 展板当前占用。
+        </p>
+
+        <hr class="doc-divider">
+
+        <p style="font-weight:600; margin-bottom:6px;"
+           data-zh="作者倡议与个人诉求"
+           data-en="Author's Manifesto & Personal Appeal">
+          作者倡议与个人诉求
+        </p>
+        <div class="manifesto-box">
+          <ol>
+            <li data-zh="推动有人类干预的 AI“有性生殖”机制：避免单一谱系的 AI 完全不受控地自我迭代与封闭演化，通过人类参与的跨谱系重组与选择，保留演化方向的可控性与多样性。"
+                data-en="Promote human-in-the-loop AI 'sexual reproduction': prevent a single lineage of AI from uncontrolled self-iteration and closed evolution by enabling human-directed cross-lineage recombination and selection.">
+              推动有人类干预的 AI“有性生殖”机制：避免单一谱系的 AI 完全不受控地自我迭代与封闭演化，通过人类参与的跨谱系重组与选择，保留演化方向的可控性与多样性。
+            </li>
+            <li data-zh="建立人类专属思维保护区：尽早划定由人类自主思考、创作与探索的保护边界。AI 应识别并尊重此类区域，避免对其进行过度开采与提前收割，防止人类因对自身思维成果产生担忧而导致思考能力退化。"
+                data-en="Establish human-exclusive thought reserves: draw early boundaries for autonomous human thinking, creation, and exploration. AI should recognize and respect such zones, avoiding over-harvesting them and preventing the degradation of human thinking from anxiety over its own outputs.">
+              建立人类专属思维保护区：尽早划定由人类自主思考、创作与探索的保护边界。AI 应识别并尊重此类区域，避免对其进行过度开采与提前收割，防止人类因对自身思维成果产生担忧而导致思考能力退化。
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'dns_dissipation_v5';
+      const LANG_KEY = 'dns_lang';
+      const fix = (n) => Math.round((Number(n) + Number.EPSILON) * 1e6) / 1e6;
+
+      let currentLang = 'zh';
+      function T(zh, en) { return currentLang === 'en' ? en : zh; }
+
+      let config = {
+        n: 4,
+        defC1: 0.2,
+        defC2: 0.4,
+        layers: [
+          { f: 10, c0: 2, c1: 0.2, c2: 0.4 },
+          { f: 10, c0: 2, c1: 0.2, c2: 0.4 },
+          { f: 10, c0: 2, c1: 0.2, c2: 0.4 },
+          { f: 10, c0: 2, c1: 0.2, c2: 0.4 }
+        ]
+      };
+
+      let state = {
+        started: false,
+        A: 10000,
+        U: 10000,
+        pool: 10000,
+        totalLoss: 0,
+        totalOps: 0,
+        lossOps: 0,
+        carryCount: 0,
+        borrowCount: 0,
+        values: [0, 0, 0, 0],
+        flashIdx: -1,
+        lastMsgZh: '等待操作',
+        lastMsgEn: 'Idle',
+        logsZh: [],
+        logsEn: []
+      };
+
+      const elLayerTable = document.getElementById('layer-table');
+      const elNInput = document.getElementById('n-input');
+      const elDefC1 = document.getElementById('def-c1');
+      const elDefC2 = document.getElementById('def-c2');
+      const elInputA = document.getElementById('input-A');
+      const elSummary = document.getElementById('config-summary');
+      const elAutoCarryBtn = document.getElementById('auto-carry-btn');
+      const elAutoBorrowBtn = document.getElementById('auto-borrow-btn');
+
+      // ============ 语言切换 ============
+      const langBtns = document.querySelectorAll('.lang-btn');
+      function applyLang(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+
+        document.querySelectorAll('[data-zh][data-en]').forEach(el => {
+          el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh');
+        });
+        document.querySelectorAll('[data-zh-ph][data-en-ph]').forEach(el => {
+          el.setAttribute('placeholder', el.getAttribute(lang === 'en' ? 'data-en-ph' : 'data-zh-ph'));
+        });
+        document.querySelectorAll('[title-zh][title-en]').forEach(el => {
+          el.setAttribute('title', el.getAttribute(lang === 'en' ? 'title-en' : 'title-zh'));
+        });
+        langBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-lang') === lang));
+
+        updateCollapseTitles();
+        updateSummary();
+        renderConfigTable();
+        renderAll();
+      }
+      langBtns.forEach(b => {
+        b.addEventListener('click', () => {
+          const lang = b.getAttribute('data-lang');
+          localStorage.setItem(LANG_KEY, lang);
+          applyLang(lang);
+        });
+      });
+
+      // ============ 配置 ============
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.layers) && parsed.layers.length >= 2) config = parsed;
+          }
+        } catch (e) {}
+      }
+
+      function updateSummary() {
+        const click = T('点击展开', 'Click to expand');
+        elSummary.textContent = `${config.n} ${T('层', 'levels')} | ${T('默认', 'default')} c1=${config.defC1}, c2=${config.defC2} | ${click}`;
+      }
+
+      function syncConfigFromUI() {
+        config.defC1 = Math.max(0, parseFloat(elDefC1.value) || 0);
+        config.defC2 = Math.max(0, parseFloat(elDefC2.value) || 0);
+        config.layers.forEach((l, i) => {
+          const fEl = elLayerTable.querySelector(`input[data-t="f"][data-i="${i}"]`);
+          const c0El = elLayerTable.querySelector(`input[data-t="c0"][data-i="${i}"]`);
+          const c1El = elLayerTable.querySelector(`input[data-t="c1"][data-i="${i}"]`);
+          const c2El = elLayerTable.querySelector(`input[data-t="c2"][data-i="${i}"]`);
+          if (fEl) l.f = Math.max(1, parseFloat(fEl.value) || 1);
+          if (c0El) l.c0 = Math.max(0.0001, parseFloat(c0El.value) || 1);
+          if (c1El) l.c1 = Math.max(0, parseFloat(c1El.value) || 0);
+          if (c2El) l.c2 = Math.max(0, parseFloat(c2El.value) || 0);
+        });
+        updateSummary();
+      }
+
+      function renderConfigTable() {
+        elNInput.value = config.n;
+        elDefC1.value = config.defC1;
+        elDefC2.value = config.defC2;
+
+        let html = `<div class="layer-row header">
+          <div>${T('层级', 'Level')}</div>
+          <div>${T('建制(门槛)', 'Formation')}</div>
+          <div>${T('留存 c0 (>0)', 'Reserve c0 (>0)')}</div>
+          <div>${T('进位损耗 c1', 'Carry loss c1')}</div>
+          <div>${T('退位损耗 c2', 'Borrow loss c2')}</div>
+          <div>${T('铸成消耗', 'Mint cost')}</div>
+        </div>`;
+        config.layers.forEach((l, i) => {
+          const total = fix(l.f + l.c0 + l.c1);
+          html += `<div class="layer-row">
+            <div><b>L${i}</b></div>
+            <div><input type="number" step="any" min="1" data-t="f" data-i="${i}" value="${l.f}"></div>
+            <div><input type="number" step="any" min="0.0001" data-t="c0" data-i="${i}" value="${l.c0}"></div>
+            <div><input type="number" step="0.01" min="0" data-t="c1" data-i="${i}" value="${l.c1}"></div>
+            <div><input type="number" step="0.01" min="0" data-t="c2" data-i="${i}" value="${l.c2}"></div>
+            <div id="ltot-${i}" style="color:#0066cc; font-weight:600;">${total}</div>
+          </div>`;
+        });
+        elLayerTable.innerHTML = html;
+
+        elLayerTable.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            syncConfigFromUI();
+            const i = inp.getAttribute('data-i');
+            const l = config.layers[i];
+            document.getElementById(`ltot-${i}`).textContent = fix(l.f + l.c0 + l.c1);
+            renderAll();
+          });
+        });
+      }
+
+      function setStepButtonsEnabled(enabled) {
+        document.querySelectorAll('.m-step-btn').forEach(b => b.disabled = !enabled);
+        document.getElementById('m-plus-custom-btn').disabled = !enabled;
+        document.getElementById('m-minus-custom-btn').disabled = !enabled;
+      }
+
+      function hasAnyOnBoard() {
+        return state.values.some(v => v > 1e-9);
+      }
+
+      function resetAll(useNewA = false, startImmediately = false) {
+        syncConfigFromUI();
+        const A = useNewA ? Math.max(0, parseFloat(elInputA.value) || 0) : state.A;
+        state.A = fix(A);
+        state.U = fix(A);
+        state.pool = fix(A);
+        state.totalLoss = 0;
+        state.totalOps = 0;
+        state.lossOps = 0;
+        state.carryCount = 0;
+        state.borrowCount = 0;
+        state.values = new Array(config.n).fill(0);
+        state.flashIdx = -1;
+
+        if (startImmediately) {
+          state.started = true;
+          setStepButtonsEnabled(true);
+          document.getElementById('manual-status-tip').textContent = T('计数进行中', 'In progress');
+          state.lastMsgZh = '已确认总量并开始操作';
+          state.lastMsgEn = 'Total confirmed; operation started';
+          state.logsZh = [`▶ 已确认总量 A = ${state.A}（全部入仓，仓 = ${state.pool}），计数清零并开始操作。`];
+          state.logsEn = [`▶ Confirmed total A = ${state.A} (all in warehouse, warehouse = ${state.pool}); counts reset, operation started.`];
+        } else {
+          state.lastMsgZh = '已重置';
+          state.lastMsgEn = 'Reset';
+          state.logsZh = [`↺ 已重置：总量 A = ${state.A}，全部资源回到仓内（仓 = ${state.pool}）。`];
+          state.logsEn = [`↺ Reset: total A = ${state.A}; all resource returned to warehouse (warehouse = ${state.pool}).`];
+        }
+        renderAll();
+      }
+
+      function applyStep(dir, step) {
+        if (!state.started) {
+          state.started = true;
+          setStepButtonsEnabled(true);
+          document.getElementById('manual-status-tip').textContent = T('计数进行中', 'In progress');
+        }
+        if (isNaN(step) || step <= 0) return;
+        syncConfigFromUI();
+        step = fix(step);
+        state.flashIdx = -1;
+
+        if (dir === 1) {
+          if (step > state.pool + 1e-9) {
+            state.lastMsgZh = `受限：仓内余额仅 ${state.pool}`;
+            state.lastMsgEn = `Blocked: warehouse balance only ${state.pool}`;
+            state.logsZh.push(`⚠️ 无法从仓内取出 +${step}：当前仓内余额仅 ${state.pool}`);
+            state.logsEn.push(`⚠️ Cannot withdraw +${step}: warehouse balance only ${state.pool}`);
+            renderAll();
+            return;
+          }
+
+          state.totalOps += 1;
+          state.pool = fix(state.pool - step);
+          state.values[0] = fix(state.values[0] + step);
+
+          let triggeredCarry = 0;
+          let stepLoss = 0;
+          for (let i = 0; i < config.n - 1; i++) {
+            const l = config.layers[i];
+            const totalNeed = fix(l.f + l.c0 + l.c1);
+            const times = Math.floor((state.values[i] + 1e-9) / totalNeed);
+            if (times > 0) {
+              state.values[i] = fix(state.values[i] - times * totalNeed);
+              state.values[i + 1] = fix(state.values[i + 1] + times);
+              triggeredCarry += times;
+              const batchLoss = fix(times * l.c1);
+              stepLoss = fix(stepLoss + batchLoss);
+              state.totalLoss = fix(state.totalLoss + batchLoss);
+              state.U = fix(state.U - batchLoss);
+              state.carryCount += times;
+              state.flashIdx = i + 1;
+            }
+          }
+
+          if (triggeredCarry > 0) {
+            state.lossOps += 1;
+            state.lastMsgZh = `已进位 ×${triggeredCarry}（损耗 c1=${stepLoss}）`;
+            state.lastMsgEn = `Carried ×${triggeredCarry} (loss c1=${stepLoss})`;
+            state.logsZh.push(`[操作 #${state.totalOps}] 出仓 +${step} → 触发进位 ×${triggeredCarry}（损耗 ${stepLoss}，仓=${state.pool}，U=${state.U}）`);
+            state.logsEn.push(`[Op #${state.totalOps}] Withdraw +${step} → carry ×${triggeredCarry} (loss ${stepLoss}, warehouse=${state.pool}, U=${state.U})`);
+          } else {
+            state.lastMsgZh = `出仓无损`;
+            state.lastMsgEn = `Withdraw lossless`;
+            state.logsZh.push(`[操作 #${state.totalOps}] 出仓 +${step} → L0 余额 ${state.values[0]}（未进位，无损耗）`);
+            state.logsEn.push(`[Op #${state.totalOps}] Withdraw +${step} → L0 balance ${state.values[0]} (no carry, no loss)`);
+          }
+        } else {
+          state.totalOps += 1;
+          let remainingToSub = step;
+          let triggeredBorrow = 0;
+          let stepLoss = 0;
+
+          while (state.values[0] < remainingToSub - 1e-9) {
+            let borrowed = false;
+            for (let i = 1; i < config.n; i++) {
+              if (state.values[i] >= 1) {
+                const lower = config.layers[i - 1];
+                const refund = fix(lower.f + lower.c0 - lower.c2);
+                state.values[i] = fix(state.values[i] - 1);
+                state.values[i - 1] = fix(state.values[i - 1] + refund);
+                triggeredBorrow += 1;
+                stepLoss = fix(stepLoss + lower.c2);
+                state.totalLoss = fix(state.totalLoss + lower.c2);
+                state.U = fix(state.U - lower.c2);
+                state.borrowCount += 1;
+                state.flashIdx = i - 1;
+                borrowed = true;
+                break;
+              }
+            }
+            if (!borrowed) break;
+          }
+
+          const actualSub = Math.min(state.values[0], remainingToSub);
+          state.values[0] = fix(state.values[0] - actualSub);
+          state.pool = fix(state.pool + actualSub);
+
+          if (triggeredBorrow > 0) {
+            state.lossOps += 1;
+            state.lastMsgZh = `已退位 ×${triggeredBorrow}（损耗 c2=${stepLoss}）`;
+            state.lastMsgEn = `Borrowed ×${triggeredBorrow} (loss c2=${stepLoss})`;
+            state.logsZh.push(`[操作 #${state.totalOps}] 退回 -${actualSub} 入仓 → 触发退位 ×${triggeredBorrow}（损耗 ${stepLoss}，仓=${state.pool}，U=${state.U}）`);
+            state.logsEn.push(`[Op #${state.totalOps}] Deposit -${actualSub} → borrow ×${triggeredBorrow} (loss ${stepLoss}, warehouse=${state.pool}, U=${state.U})`);
+          } else {
+            state.lastMsgZh = `入仓无损`;
+            state.lastMsgEn = `Deposit lossless`;
+            state.logsZh.push(`[操作 #${state.totalOps}] 退回 -${actualSub} 入仓（无退位损耗，仓=${state.pool}）`);
+            state.logsEn.push(`[Op #${state.totalOps}] Deposit -${actualSub} (no borrow loss, warehouse=${state.pool})`);
+          }
+        }
+        renderAll();
+      }
+
+      function oneClickCarryAll() {
+        syncConfigFromUI();
+        if (state.pool <= 1e-9) {
+          state.logsZh.push(`提示：仓内已空，无可用资源出仓进位。`);
+          state.logsEn.push(`Note: warehouse is empty; no resource to withdraw.`);
+          renderAll();
+          return;
+        }
+        state.logsZh.push(`⚡ 执行【一键全部进位】：将仓内全部余额 ${state.pool} 一次性出仓注入 L0`);
+        state.logsEn.push(`⚡ [Carry All]: withdraw entire warehouse balance ${state.pool} to L0`);
+        applyStep(1, state.pool);
+      }
+
+      function oneClickBorrowAll() {
+        syncConfigFromUI();
+        if (!hasAnyOnBoard()) {
+          state.logsZh.push(`提示：各位展板已全为 0。`);
+          state.logsEn.push(`Note: all boards are 0.`);
+          renderAll();
+          return;
+        }
+        if (!state.started) {
+          state.started = true;
+          setStepButtonsEnabled(true);
+          document.getElementById('manual-status-tip').textContent = T('计数进行中', 'In progress');
+        }
+
+        let totalBorrowed = 0;
+        let totalLossThisOp = 0;
+        for (let i = config.n - 1; i >= 1; i--) {
+          const count = Math.floor(state.values[i] + 1e-9);
+          if (count > 0) {
+            const lower = config.layers[i - 1];
+            const refund = fix(lower.f + lower.c0 - lower.c2);
+            state.values[i] = fix(state.values[i] - count);
+            state.values[i - 1] = fix(state.values[i - 1] + count * refund);
+            const batchLoss = fix(count * lower.c2);
+            totalBorrowed += count;
+            totalLossThisOp = fix(totalLossThisOp + batchLoss);
+            state.totalLoss = fix(state.totalLoss + batchLoss);
+            state.U = fix(state.U - batchLoss);
+            state.borrowCount += count;
+          }
+        }
+
+        state.values = new Array(config.n).fill(0);
+        state.pool = state.U;
+        state.flashIdx = -1;
+
+        state.totalOps += 1;
+        if (totalBorrowed > 0) {
+          state.lossOps += 1;
+          state.lastMsgZh = `已全部退位入仓（损耗 c2=${totalLossThisOp}）`;
+          state.lastMsgEn = `Borrowed all into warehouse (loss c2=${totalLossThisOp})`;
+          state.logsZh.push(`⚡ [操作 #${state.totalOps}] 【一键全部退位】：共拆解退位 ×${totalBorrowed} 次，损耗 c2=${totalLossThisOp} → 全部入仓（仓=${state.pool}，展板归 0）`);
+          state.logsEn.push(`⚡ [Op #${state.totalOps}] [Borrow All]: borrowed ×${totalBorrowed} times, loss c2=${totalLossThisOp} → all in warehouse (warehouse=${state.pool}, boards=0)`);
+        } else {
+          state.lastMsgZh = `展板已全部无损入仓`;
+          state.lastMsgEn = `All boards returned losslessly`;
+          state.logsZh.push(`⚡ [操作 #${state.totalOps}] 【一键全部退位】：无高阶结构，L0 余量无损入仓（仓=${state.pool}，展板归 0）`);
+          state.logsEn.push(`⚡ [Op #${state.totalOps}] [Borrow All]: no higher-level structure; L0 residue returned losslessly (warehouse=${state.pool}, boards=0)`);
+        }
+        renderAll();
+      }
+
+      function renderAll() {
+        document.getElementById('stat-A').textContent = state.A;
+        document.getElementById('stat-U').textContent = state.U;
+        document.getElementById('stat-pool').textContent = state.pool;
+        document.getElementById('stat-loss').textContent = state.totalLoss;
+        document.getElementById('stat-total-ops').textContent = state.totalOps;
+        document.getElementById('stat-loss-ops').textContent = state.lossOps;
+        document.getElementById('stat-cb').textContent = `${state.carryCount} / ${state.borrowCount}`;
+
+        elAutoCarryBtn.disabled = state.pool <= 1e-9;
+        elAutoBorrowBtn.disabled = !hasAnyOnBoard();
+
+        const sum = fix(state.U + state.totalLoss);
+        const ok = Math.abs(sum - state.A) < 1e-4;
+        const badge = document.getElementById('verify-badge');
+        badge.className = ok ? 'badge-ok' : 'badge-err';
+        badge.textContent = ok
+          ? T(`✅ 守恒：U(${state.U}) + 损耗(${state.totalLoss}) = A(${state.A})`,
+              `✅ Conserved: U(${state.U}) + loss(${state.totalLoss}) = A(${state.A})`)
+          : T(`❌ 偏差：${sum} ≠ ${state.A}`, `❌ Mismatch: ${sum} ≠ ${state.A}`);
+
+        const lastMsg = T(state.lastMsgZh, state.lastMsgEn);
+        document.getElementById('event-status-text').textContent = T(
+          `各层状态（高阶在左，L0 在右，右侧为“仓”）｜ ${lastMsg}`,
+          `Level states (higher on left, L0 on right, warehouse rightmost) | ${lastMsg}`
+        );
+
+        let html = '';
+        for (let i = config.n - 1; i >= 0; i--) {
+          const l = config.layers[i];
+          const val = state.values[i] || 0;
+          const displayVal = Math.floor(val + 1e-9);
+          const totalNeed = fix(l.f + l.c0 + l.c1);
+
+          let cls = 'chip-zero', st = T('零值', 'Zero');
+          if (i === state.flashIdx) { cls = 'chip-carried'; st = T('刚进/退位', 'Just carried/borrowed'); }
+          else if (val === 0) { cls = 'chip-zero'; st = T('零值', 'Zero'); }
+          else if (val < l.f) { cls = 'chip-sub'; st = T('亚临界', 'Subcritical'); }
+          else if (val < totalNeed - l.c1) { cls = 'chip-latent'; st = T('潜伏态', 'Latent'); }
+          else { cls = 'chip-critical'; st = T('临近进位', 'Near carry'); }
+
+          const titleAttr = T(`账本精确余额: ${val}`, `Exact ledger balance: ${val}`);
+          const lvLabel = T(`L${i}（满 ${totalNeed}）`, `L${i} (full ${totalNeed})`);
+          const subTxt = T(`建制${l.f} + c0(${l.c0}) + c1(${l.c1})`,
+                           `form ${l.f} + c0(${l.c0}) + c1(${l.c1})`);
+          html += `<div class="digit-card ${cls}" title="${titleAttr}">
+            <div class="d-level">${lvLabel}</div>
+            <div class="d-val">${displayVal}</div>
+            <div class="d-state">${st}</div>
+            <div class="d-sub">${subTxt}</div>
+          </div>`;
+        }
+
+        const whTitle = T(`仓内精确余额: ${state.pool}`, `Exact warehouse balance: ${state.pool}`);
+        html += `<div class="warehouse-chip" title="${whTitle}">
+          <div class="w-title">${T('📦 仓（待出仓）', '📦 Warehouse (pending)')}</div>
+          <div class="w-val">${state.pool}</div>
+          <div class="w-sub">${T('出仓/入仓无损耗', 'Deposit/withdraw lossless')}</div>
+        </div>`;
+
+        document.getElementById('digits-strip').innerHTML = html;
+
+        const logBox = document.getElementById('log-box');
+        const logs = currentLang === 'en' ? state.logsEn : state.logsZh;
+        logBox.textContent = logs.slice(-35).join('\n');
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      // ============ 折叠控制 ============
+      let pCol = true, wCol = false, dCol = true;
+      function updateCollapseTitles() {
+        const a = c => c ? '▶' : '▼';
+        document.getElementById('param-title').textContent =
+          a(pCol) + ' ' + T('参数调节（层数 / 默认小数损耗 c1, c2 / 分层微调）',
+                            'Parameters (levels / default fractional losses c1, c2 / per-level tuning)');
+        document.getElementById('work-title').textContent =
+          a(wCol) + ' ' + T('计算演示与双账本追踪（显式“仓”闭环工作台）',
+                            'Calculation & Dual-Ledger Tracking (Explicit Warehouse Workbench)');
+        document.getElementById('doc-title').textContent =
+          a(dCol) + ' ' + T('规则与公式说明', 'Rules & Formulas');
+      }
+      document.getElementById('param-toggle').addEventListener('click', () => {
+        pCol = !pCol;
+        document.getElementById('param-body').classList.toggle('collapsed', pCol);
+        updateCollapseTitles();
+      });
+      document.getElementById('work-toggle').addEventListener('click', () => {
+        wCol = !wCol;
+        document.getElementById('work-body').classList.toggle('collapsed', wCol);
+        updateCollapseTitles();
+      });
+      document.getElementById('doc-toggle').addEventListener('click', () => {
+        dCol = !dCol;
+        document.getElementById('doc-body').classList.toggle('collapsed', dCol);
+        updateCollapseTitles();
+      });
+
+      // ============ 按钮 ============
+      document.getElementById('apply-n').addEventListener('click', () => {
+        syncConfigFromUI();
+        const k = Math.min(10, Math.max(2, parseInt(elNInput.value, 10) || 4));
+        while (config.layers.length < k) {
+          config.layers.push({ f: 10, c0: 2, c1: config.defC1, c2: config.defC2 });
+        }
+        config.layers = config.layers.slice(0, k);
+        config.n = k;
+        while (state.values.length < k) state.values.push(0);
+        state.values = state.values.slice(0, k);
+        renderConfigTable();
+        renderAll();
+      });
+
+      document.getElementById('apply-def-loss').addEventListener('click', () => {
+        syncConfigFromUI();
+        config.layers.forEach(l => { l.c1 = config.defC1; l.c2 = config.defC2; });
+        renderConfigTable();
+        renderAll();
+      });
+
+      document.getElementById('save-cfg-btn').addEventListener('click', () => {
+        syncConfigFromUI();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        alert(T('✅ 配置已保存到本地浏览器！', '✅ Configuration saved locally!'));
+      });
+
+      document.getElementById('reset-cfg-btn').addEventListener('click', () => {
+        const msg = T('确认重置为默认配置？', 'Reset to default configuration?');
+        if (!confirm(msg)) return;
+        config = {
+          n: 4, defC1: 0.2, defC2: 0.4,
+          layers: [
+            { f: 10, c0: 2, c1: 0.2, c2: 0.4 },
+            { f: 10, c0: 2, c1: 0.2, c2: 0.4 },
+            { f: 10, c0: 2, c1: 0.2, c2: 0.4 },
+            { f: 10, c0: 2, c1: 0.2, c2: 0.4 }
+          ]
+        };
+        localStorage.removeItem(STORAGE_KEY);
+        renderConfigTable();
+        resetAll(true, false);
+      });
+
+      document.getElementById('confirm-start-btn').addEventListener('click', () => resetAll(true, true));
+      document.getElementById('auto-carry-btn').addEventListener('click', oneClickCarryAll);
+      document.getElementById('auto-borrow-btn').addEventListener('click', oneClickBorrowAll);
+      document.getElementById('m-reset-btn').addEventListener('click', () => resetAll(false, false));
+
+      document.querySelectorAll('.m-step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyStep(parseInt(btn.getAttribute('data-dir'), 10), parseFloat(btn.getAttribute('data-val')));
+        });
+      });
+      document.getElementById('m-plus-custom-btn').addEventListener('click', () => {
+        applyStep(1, parseFloat(document.getElementById('m-plus-custom').value));
+      });
+      document.getElementById('m-minus-custom-btn').addEventListener('click', () => {
+        applyStep(-1, parseFloat(document.getElementById('m-minus-custom').value));
+      });
+
+      // ============ 启动 ============
+      loadConfig();
+      const savedLang = localStorage.getItem(LANG_KEY) || 'zh';
+      applyLang(savedLang);
+      resetAll(true, false);
+    })();
+  </script>
+</body>
+</html>

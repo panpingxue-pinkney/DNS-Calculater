@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-zh="NDS 三层分叉 + 无限线性延伸计算器" data-en="NDS 3-Layer Branching + Infinite Linear Tail Calculator">NDS 三层分叉 + 无限线性延伸计算器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      background: #f4f6f9;
+      color: #1f2d3d;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; color: #0f2b46; }
+    p.subtitle { font-size: 0.9rem; color: #64748b; margin-bottom: 18px; }
+
+    .lang-switch {
+      display: inline-flex; background: #e2e8f0; border-radius: 99px;
+      padding: 4px; gap: 4px; margin-bottom: 14px;
+    }
+    .lang-btn {
+      border: none; background: transparent; padding: 6px 14px;
+      border-radius: 99px; font-size: 0.85rem; font-weight: 600;
+      color: #475569; cursor: pointer; transition: all 0.2s;
+    }
+    .lang-btn.active {
+      background: #0f2b46; color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 43, 70, 0.25);
+    }
+
+    .panel {
+      border: 1px solid #d9e0e8;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .panel-header {
+      background: #f0f4f8;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-header:hover { background: #e4ebf2; }
+    .panel-body { padding: 16px; border-top: 1px solid #e1e6ed; }
+    .panel-body.collapsed { display: none; }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .row label { font-size: 0.9rem; color: #334155; }
+    .input, .select {
+      padding: 6px 10px;
+      border: 1px solid #c4cdd5;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+    .btn {
+      padding: 6px 14px;
+      border: 1px solid #0066cc;
+      background: #0066cc;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: #0052a3; }
+    .btn.secondary {
+      background: #fff;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .btn.secondary:hover { background: #f1f5f9; }
+    .tip { font-size: 0.82rem; color: #64748b; }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .config-card {
+      background: #fafbfc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+    .config-card h3 {
+      font-size: 0.92rem;
+      color: #0f2b46;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .cfg-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .cfg-line input, .cfg-line select {
+      width: 68px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+    }
+
+    .visual-banner {
+      display: none;
+      background: linear-gradient(135deg, #0f2b46 0%, #1d4e78 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .visual-banner.active { display: block; }
+    .visual-title {
+      font-size: 0.86rem;
+      color: #bdd6ee;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge-ok { background: #059669; color: #fff; padding: 2px 10px; border-radius: 99px; font-size: 0.78rem; }
+
+    .tree-root-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      min-width: 640px;
+    }
+    .tree-l1-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 16px;
+      width: 100%;
+    }
+    .l1-branch-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 185px;
+    }
+    .branch-arrow {
+      font-size: 0.85rem;
+      color: #93c5fd;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .l2-children-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.25);
+      width: 100%;
+    }
+    .l2-empty { font-size: 0.75rem; color: #94a3b8; font-style: italic; }
+
+    .linear-chain-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .linear-chain-title { font-size: 0.8rem; color: #bae6fd; }
+    .linear-chain-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .chain-arrow { color: #93c5fd; font-weight: 700; font-size: 1rem; }
+
+    .node-chip {
+      min-width: 82px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-family: Consolas, Monaco, monospace;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+    .node-chip .n-id { font-size: 0.68rem; opacity: 0.9; }
+    .node-chip .n-val { font-size: 1.25rem; font-weight: 700; margin: 2px 0; }
+    .node-chip .n-meta { font-size: 0.64rem; opacity: 0.88; }
+
+    .chip-zero { background: #334155; color: #cbd5e1; }
+    .chip-sub { background: #2563eb; color: #fff; }
+    .chip-latent { background: #d97706; color: #fff; }
+    .chip-ready { background: #059669; color: #fff; border-color: #6ee7b7; }
+    .chip-locked { background: #6b21a8; color: #f3e8ff; border: 1px dashed #d8b4fe; }
+    .chip-auto { border: 1px dashed #38bdf8; }
+
+    .log-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .doc-divider { border: none; border-top: 1px dashed #cbd5e1; margin: 16px 0; }
+    .manifesto-box {
+      background: #f8fafc;
+      border-left: 4px solid #0066cc;
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 0.89rem;
+      line-height: 1.7;
+      color: #1e293b;
+    }
+    .manifesto-box ol { margin: 6px 0 0 18px; padding: 0; }
+    .manifesto-box li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 data-zh="DNS 三层分叉 + 高阶线性延伸计算器"
+        data-en="DNS 3-Layer Branching + High-Order Linear Tail Calculator">
+      DNS 三层分叉 + 高阶线性延伸计算器
+    </h1>
+    <p class="subtitle"
+       data-zh="L0 → L1(1～3叉) → L2(0～3叉) ｜ L3、L4…单节点线性延伸（保留建制与成本，支持自动扩层） ｜ 原创：平靴（Pinkney Pan）"
+       data-en="L0 → L1 (1–3 branches) → L2 (0–3 branches) | L3, L4… single-node linear tail (keeps formation & cost, auto-expands) | Original: Pinkney Pan (平靴)">
+      L0 → L1(1～3叉) → L2(0～3叉) ｜ L3、L4…单节点线性延伸（保留建制与成本，支持自动扩层） ｜ 原创：平靴（Pinkney Pan）
+    </p>
+
+    <div class="lang-switch" role="group" aria-label="Language Switch">
+      <button class="lang-btn active" data-lang="zh">中文</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+
+    <!-- 面板 1：参数调节 -->
+    <div class="panel">
+      <div class="panel-header" id="param-toggle">
+        <span id="param-title"
+              data-zh="▶ 参数调节（分叉拓扑 / L3+ 线性尾链 / 建制与成本）"
+              data-en="▶ Parameters (branch topology / L3+ linear tail / formation & cost)">
+          ▶ 参数调节（分叉拓扑 / L3+ 线性尾链 / 建制与成本）
+        </span>
+        <span class="tip" id="config-summary"
+              data-zh="点击展开配置" data-en="Click to expand configuration">点击展开配置</span>
+      </div>
+      <div class="panel-body collapsed" id="param-body">
+        <div class="row" style="justify-content: space-between;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <label data-zh="同组兄弟节点进位规则:" data-en="Sibling carry rule within a group:">同组兄弟节点进位规则:</label>
+            <select id="rule-select" class="select">
+              <option value="rule1" data-zh="规则 1：同组齐过槛齐备消耗 → 一起推进"
+                                data-en="Rule 1: all siblings cross threshold together → advance together">
+                规则 1：同组齐过槛齐备消耗 → 一起推进
+              </option>
+              <option value="rule2" data-zh="规则 2：同组按序逐个进位并锁定 → 齐完后解锁"
+                                data-en="Rule 2: siblings carry in order, locking each → unlock after all done">
+                规则 2：同组按序逐个进位并锁定 → 齐完后解锁
+              </option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn secondary" id="reset-btn" data-zh="重置默认" data-en="Reset Default">重置默认</button>
+            <button class="btn" id="save-btn" data-zh="保存配置" data-en="Save Config">保存配置</button>
+          </div>
+        </div>
+
+        <div class="config-grid">
+          <!-- L0 -->
+          <div class="config-card">
+            <h3 data-zh="L0 根节点（固定 1 个）" data-en="L0 Root (fixed, 1 node)">L0 根节点（固定 1 个）</h3>
+            <div class="cfg-line"><span data-zh="建制（门槛）:" data-en="Formation (threshold):">建制（门槛）:</span><input type="number" id="l0-f" min="1" value="2"></div>
+            <div class="cfg-line"><span data-zh="成本（额外）:" data-en="Cost (extra):">成本（额外）:</span><input type="number" id="l0-c" min="0" value="1"></div>
+            <div class="cfg-line"><span class="tip" data-zh="总消耗:" data-en="Total cost:">总消耗:</span><strong id="l0-tot" style="color:#0066cc;">3</strong></div>
+          </div>
+
+          <!-- L1 -->
+          <div class="config-card">
+            <h3 data-zh="L1 一级分叉（1～3 个）" data-en="L1 First-Level Branches (1–3)">L1 一级分叉（1～3 个）</h3>
+            <div class="cfg-line">
+              <span data-zh="L1 节点数:" data-en="L1 nodes:">L1 节点数:</span>
+              <select id="l1-count">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+              </select>
+            </div>
+            <div class="cfg-line"><span data-zh="建制（门槛）:" data-en="Formation (threshold):">建制（门槛）:</span><input type="number" id="l1-f" min="1" value="2"></div>
+            <div class="cfg-line"><span data-zh="成本（额外）:" data-en="Cost (extra):">成本（额外）:</span><input type="number" id="l1-c" min="0" value="1"></div>
+            <div class="cfg-line"><span class="tip" data-zh="总消耗:" data-en="Total cost:">总消耗:</span><strong id="l1-tot" style="color:#0066cc;">3</strong></div>
+          </div>
+
+          <!-- L2 -->
+          <div class="config-card">
+            <h3 data-zh="L2 各分支子节点数（0～3）" data-en="L2 Children per Branch (0–3)">L2 各分支子节点数（0～3）</h3>
+            <div id="l2-counts-wrap"></div>
+            <div class="cfg-line" style="margin-top:8px; border-top:1px dashed #e2e8f0; padding-top:6px;">
+              <span data-zh="L2 建制 / 成本:" data-en="L2 formation / cost:">L2 建制 / 成本:</span>
+              <div style="display:flex; gap:6px;">
+                <input type="number" id="l2-f" min="1" value="2" style="width:54px;">
+                <input type="number" id="l2-c" min="0" value="1" style="width:54px;">
+              </div>
+            </div>
+          </div>
+
+          <!-- L3+ 线性延伸 -->
+          <div class="config-card">
+            <h3 data-zh="L3+ 单节点线性延伸尾链" data-en="L3+ Single-Node Linear Tail">L3+ 单节点线性延伸尾链</h3>
+            <div class="cfg-line"><span data-zh="初始预置尾链层数:" data-en="Initial preset tail levels:">初始预置尾链层数:</span><input type="number" id="tail-count" min="1" max="8" value="2"></div>
+            <div class="cfg-line"><span data-zh="尾链默认建制:" data-en="Tail default formation:">尾链默认建制:</span><input type="number" id="tail-f" min="1" value="3"></div>
+            <div class="cfg-line"><span data-zh="尾链默认成本:" data-en="Tail default cost:">尾链默认成本:</span><input type="number" id="tail-c" min="0" value="1"></div>
+            <div class="cfg-line">
+              <span class="tip" data-zh="超过预置层后自动扩层:" data-en="Auto-expand beyond preset levels:">超过预置层后自动扩层:</span>
+              <strong style="color:#059669;" data-zh="已开启" data-en="Enabled">已开启</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 面板 2：计算展示 -->
+    <div class="panel">
+      <div class="panel-header" id="calc-toggle">
+        <span id="calc-title"
+              data-zh="▼ 计算展示（分叉区 + 线性进位尾链）"
+              data-en="▼ Calculation Display (Branching + Linear Tail)">
+          ▼ 计算展示（分叉区 + 线性进位尾链）
+        </span>
+        <span class="tip" id="rule-tip"
+              data-zh="当前：规则 1" data-en="Current: Rule 1">当前：规则 1</span>
+      </div>
+      <div class="panel-body" id="calc-body">
+        <div class="row">
+          <label data-zh="注入根部 L0 总资源:" data-en="Total resource injected into root L0:">注入根部 L0 总资源:</label>
+          <input type="number" id="dec-input" class="input"
+                 placeholder="例如: 100 或 800"
+                 data-zh-ph="例如: 100 或 800" data-en-ph="e.g. 100 or 800"
+                 style="flex:1; min-width:140px;" />
+          <button class="btn" id="calc-btn" data-zh="推演计算" data-en="Simulate">推演计算</button>
+          <button class="btn secondary" id="clear-btn" data-zh="清空" data-en="Clear">清空</button>
+        </div>
+
+        <div class="row" style="margin-bottom:12px;">
+          <span class="tip" data-zh="快速示例:" data-en="Quick examples:">快速示例:</span>
+          <button class="btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="30">30</button>
+          <button class="btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="100">100</button>
+          <button class="btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="300">300</button>
+          <button class="btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="800">800</button>
+          <button class="btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="2500">2500</button>
+        </div>
+
+        <div class="visual-banner" id="visual-banner">
+          <div class="visual-title">
+            <span id="visual-heading" data-zh="树状分叉与线性尾链状态" data-en="Branching & Linear Tail State">树状分叉与线性尾链状态</span>
+            <span class="badge-ok" id="visual-badge">L0 → L1 → L2 → L3+</span>
+          </div>
+          <div class="tree-root-wrap" id="tree-render"></div>
+        </div>
+
+        <div class="log-box" id="log-box"
+             data-zh="请输入非负整数并点击“推演计算”，观察资源如何通过 L0→L1→L2 分叉区后，汇总进入 L3、L4… 持续进位…"
+             data-en="Enter a non-negative integer and click 'Simulate' to observe how resource flows through L0→L1→L2 branching, then aggregates into L3, L4… for continued carrying…">
+          请输入非负整数并点击“推演计算”，观察资源如何通过 L0→L1→L2 分叉区后，汇总进入 L3、L4… 持续进位…
+        </div>
+      </div>
+    </div>
+
+    <!-- 面板 3：规则说明 -->
+    <div class="panel">
+      <div class="panel-header" id="doc-toggle">
+        <span id="doc-title" data-zh="▶ 规则与颜色说明" data-en="▶ Rules & Color Legend">▶ 规则与颜色说明</span>
+        <span class="tip" data-zh="分叉区 + 线性尾链 · 色块含义" data-en="Branching + linear tail · chip meanings">分叉区 + 线性尾链 · 色块含义</span>
+      </div>
+      <div class="panel-body collapsed" id="doc-body" style="font-size:0.88rem; line-height:1.7; color:#334155;">
+        <p data-zh="混合层级结构：L0 → L1 → L2 保持完整多节点分叉；一旦 L2 的任意节点（或无 L2 子分支的 L1 末梢节点）完成一次进位，其输出便统一汇聚至单节点线性尾链 L3 → L4 → L5…。若数值足够大、超出预置尾链层数，系统会自动生成新层继续进位（图中带蓝色虚线边框标识）。"
+           data-en="Hybrid hierarchy: L0 → L1 → L2 keeps full multi-node branching; once any L2 node (or an L1 leaf with no L2 children) completes a carry, its output aggregates into the single-node linear tail L3 → L4 → L5… If the value exceeds the preset tail levels, new levels are auto-generated to continue carrying (indicated by a blue dashed border in the diagram).">
+          混合层级结构：L0 → L1 → L2 保持完整多节点分叉；一旦 L2 的任意节点（或无 L2 子分支的 L1 末梢节点）完成一次进位，其输出便统一汇聚至单节点线性尾链 L3 → L4 → L5…。若数值足够大、超出预置尾链层数，系统会自动生成新层继续进位（图中带蓝色虚线边框标识）。
+        </p>
+        <p style="margin-top:8px;"
+           data-zh="节点色块含义：深灰（零值 0）｜ 蓝色（亚临界，未达建制）｜ 橙黄（潜伏态，达建制但不够总消耗）｜ 绿色（齐备待进）｜ 紫色虚线（本轮已进位并锁定）。"
+           data-en="Node chip meanings: dark gray (zero 0) | blue (subcritical, below formation) | orange (latent, formation met but cost not paid) | green (ready to carry) | purple dashed (carried and locked this round).">
+          节点色块含义：深灰（零值 0）｜ 蓝色（亚临界，未达建制）｜ 橙黄（潜伏态，达建制但不够总消耗）｜ 绿色（齐备待进）｜ 紫色虚线（本轮已进位并锁定）。
+        </p>
+
+        <hr class="doc-divider">
+
+        <p style="font-weight:600; margin-bottom:6px;"
+           data-zh="作者倡议与个人诉求"
+           data-en="Author's Manifesto & Personal Appeal">
+          作者倡议与个人诉求
+        </p>
+        <div class="manifesto-box">
+          <ol>
+            <li data-zh="推动有人类干预的 AI“有性生殖”机制：避免单一谱系的 AI 完全不受控地自我迭代与封闭演化，通过人类参与的跨谱系重组与选择，保留演化方向的可控性与多样性。"
+                data-en="Promote human-in-the-loop AI 'sexual reproduction': prevent a single lineage of AI from uncontrolled self-iteration and closed evolution by enabling human-directed cross-lineage recombination and selection.">
+              推动有人类干预的 AI“有性生殖”机制：避免单一谱系的 AI 完全不受控地自我迭代与封闭演化，通过人类参与的跨谱系重组与选择，保留演化方向的可控性与多样性。
+            </li>
+            <li data-zh="建立人类专属思维保护区：尽早划定由人类自主思考、创作与探索的保护边界。AI 应识别并尊重此类区域，避免对其进行过度开采与提前收割，防止人类因对自身思维成果产生担忧而导致思考能力退化。"
+                data-en="Establish human-exclusive thought reserves: draw early boundaries for autonomous human thinking, creation, and exploration. AI should recognize and respect such zones, avoiding over-harvesting them and preventing the degradation of human thinking from anxiety over its own outputs.">
+              建立人类专属思维保护区：尽早划定由人类自主思考、创作与探索的保护边界。AI 应识别并尊重此类区域，避免对其进行过度开采与提前收割，防止人类因对自身思维成果产生担忧而导致思考能力退化。
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'nds_tree_extended_v1';
+      const LANG_KEY = 'dns_lang';
+
+      const RULE_NAMES = {
+        rule1: { zh: '规则 1：同组齐备齐进', en: 'Rule 1: all siblings carry together' },
+        rule2: { zh: '规则 2：同组按序锁定', en: 'Rule 2: siblings lock in order' }
+      };
+
+      let currentLang = 'zh';
+      function L(o) { return o[currentLang] || o.zh; }
+
+      let config = {
+        rule: 'rule1',
+        l0: { f: 2, c: 1 },
+        l1: { count: 3, f: 2, c: 1 },
+        l2: { counts: [2, 3, 1], f: 2, c: 1 },
+        tail: { count: 2, f: 3, c: 1 }
+      };
+
+      let paramCollapsed = true;
+      let calcCollapsed = false;
+      let docCollapsed = true;
+
+      const elRuleSelect = document.getElementById('rule-select');
+      const elL0F = document.getElementById('l0-f');
+      const elL0C = document.getElementById('l0-c');
+      const elL1Count = document.getElementById('l1-count');
+      const elL1F = document.getElementById('l1-f');
+      const elL1C = document.getElementById('l1-c');
+      const elL2CountsWrap = document.getElementById('l2-counts-wrap');
+      const elL2F = document.getElementById('l2-f');
+      const elL2C = document.getElementById('l2-c');
+      const elTailCount = document.getElementById('tail-count');
+      const elTailF = document.getElementById('tail-f');
+      const elTailC = document.getElementById('tail-c');
+
+      const elSummary = document.getElementById('config-summary');
+      const elRuleTip = document.getElementById('rule-tip');
+      const elDecInput = document.getElementById('dec-input');
+      const elVisualBanner = document.getElementById('visual-banner');
+      const elVisualHeading = document.getElementById('visual-heading');
+      const elVisualBadge = document.getElementById('visual-badge');
+      const elTreeRender = document.getElementById('tree-render');
+      const elLogBox = document.getElementById('log-box');
+
+      // ============ 语言切换 ============
+      const langBtns = document.querySelectorAll('.lang-btn');
+
+      function applyLang(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+
+        document.querySelectorAll('[data-zh][data-en]').forEach(el => {
+          el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh');
+        });
+        document.querySelectorAll('[data-zh-ph][data-en-ph]').forEach(el => {
+          el.setAttribute('placeholder', el.getAttribute(lang === 'en' ? 'data-en-ph' : 'data-zh-ph'));
+        });
+        document.querySelectorAll('#rule-select option').forEach(opt => {
+          if (opt.hasAttribute('data-zh') && opt.hasAttribute('data-en')) {
+            opt.textContent = opt.getAttribute(lang === 'en' ? 'data-en' : 'data-zh');
+          }
+        });
+        langBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-lang') === lang));
+
+        // 动态重渲染
+        updateTotalsAndSummary();
+        renderL2Selectors();
+        updateCollapseTitles();
+        if (!elVisualBanner.classList.contains('active')) {
+          elLogBox.textContent = lang === 'en'
+            ? "Enter a non-negative integer and click 'Simulate' to observe how resource flows through L0→L1→L2 branching, then aggregates into L3, L4… for continued carrying…"
+            : '请输入非负整数并点击“推演计算”，观察资源如何通过 L0→L1→L2 分叉区后，汇总进入 L3、L4… 持续进位…';
+        }
+      }
+
+      langBtns.forEach(b => {
+        b.addEventListener('click', () => {
+          const lang = b.getAttribute('data-lang');
+          localStorage.setItem(LANG_KEY, lang);
+          applyLang(lang);
+        });
+      });
+
+      // ============ 配置 ============
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.l0 && parsed.l1 && parsed.l2 && parsed.tail) config = parsed;
+          }
+        } catch (e) {}
+      }
+
+      function renderL2Selectors() {
+        const cnt = parseInt(elL1Count.value, 10) || 1;
+        const lbl = currentLang === 'en' ? 'L1-' : 'L1-';
+        const childLbl = currentLang === 'en' ? 'children:' : '子节点数:';
+        const leafLbl = currentLang === 'en' ? '0 (leaf)' : '0 (叶)';
+        let html = '';
+        for (let i = 0; i < cnt; i++) {
+          const val = config.l2.counts[i] !== undefined ? config.l2.counts[i] : 2;
+          html += `<div class="cfg-line">
+            <span>${lbl}${i + 1} ${childLbl}</span>
+            <select data-l2-idx="${i}">
+              <option value="0" ${val === 0 ? 'selected' : ''}>${leafLbl}</option>
+              <option value="1" ${val === 1 ? 'selected' : ''}>1</option>
+              <option value="2" ${val === 2 ? 'selected' : ''}>2</option>
+              <option value="3" ${val === 3 ? 'selected' : ''}>3</option>
+            </select>
+          </div>`;
+        }
+        elL2CountsWrap.innerHTML = html;
+      }
+
+      function syncUIFromConfig() {
+        elRuleSelect.value = config.rule;
+        elL0F.value = config.l0.f;
+        elL0C.value = config.l0.c;
+        elL1Count.value = config.l1.count;
+        elL1F.value = config.l1.f;
+        elL1C.value = config.l1.c;
+        elL2F.value = config.l2.f;
+        elL2C.value = config.l2.c;
+        elTailCount.value = config.tail.count;
+        elTailF.value = config.tail.f;
+        elTailC.value = config.tail.c;
+        renderL2Selectors();
+        updateTotalsAndSummary();
+      }
+
+      function syncConfigFromUI() {
+        config.rule = elRuleSelect.value;
+        config.l0.f = Math.max(1, parseInt(elL0F.value, 10) || 1);
+        config.l0.c = Math.max(0, parseInt(elL0C.value, 10) || 0);
+        config.l1.count = Math.min(3, Math.max(1, parseInt(elL1Count.value, 10) || 1));
+        config.l1.f = Math.max(1, parseInt(elL1F.value, 10) || 1);
+        config.l1.c = Math.max(0, parseInt(elL1C.value, 10) || 0);
+        config.l2.f = Math.max(1, parseInt(elL2F.value, 10) || 1);
+        config.l2.c = Math.max(0, parseInt(elL2C.value, 10) || 0);
+        config.tail.count = Math.min(8, Math.max(1, parseInt(elTailCount.value, 10) || 1));
+        config.tail.f = Math.max(1, parseInt(elTailF.value, 10) || 1);
+        config.tail.c = Math.max(0, parseInt(elTailC.value, 10) || 0);
+
+        elL2CountsWrap.querySelectorAll('select[data-l2-idx]').forEach(sel => {
+          const i = parseInt(sel.getAttribute('data-l2-idx'), 10);
+          config.l2.counts[i] = parseInt(sel.value, 10) || 0;
+        });
+        updateTotalsAndSummary();
+      }
+
+      function updateTotalsAndSummary() {
+        document.getElementById('l0-tot').textContent = config.l0.f + config.l0.c;
+        document.getElementById('l1-tot').textContent = config.l1.f + config.l1.c;
+        const maxInitLevel = 2 + config.tail.count;
+        const clickExpand = currentLang === 'en' ? 'Click to expand' : '点击展开';
+        elSummary.textContent = `L0→L1(${config.l1.count})→L2→L3…L${maxInitLevel}+ | ${clickExpand}`;
+        const cur = currentLang === 'en' ? 'Current' : '当前';
+        elRuleTip.textContent = `${cur}: ${L(RULE_NAMES[config.rule] || { zh: config.rule, en: config.rule })}`;
+      }
+
+      function updateCollapseTitles() {
+        const arrow = c => c ? '▶' : '▼';
+        const tParam = currentLang === 'en'
+          ? 'Parameters (branch topology / L3+ linear tail / formation & cost)'
+          : '参数调节（分叉拓扑 / L3+ 线性尾链 / 建制与成本）';
+        const tCalc = currentLang === 'en'
+          ? 'Calculation Display (Branching + Linear Tail)'
+          : '计算展示（分叉区 + 线性进位尾链）';
+        const tDoc = currentLang === 'en' ? 'Rules & Color Legend' : '规则与颜色说明';
+
+        document.getElementById('param-title').textContent = `${arrow(paramCollapsed)} ${tParam}`;
+        document.getElementById('calc-title').textContent = `${arrow(calcCollapsed)} ${tCalc}`;
+        document.getElementById('doc-title').textContent = `${arrow(docCollapsed)} ${tDoc}`;
+      }
+
+      function buildSystem() {
+        const root = {
+          id: 'L0', level: 0,
+          f: config.l0.f, c: config.l0.c, total: config.l0.f + config.l0.c,
+          value: 0, locked: false, carries: 0, cursor: 0, children: []
+        };
+        for (let i = 0; i < config.l1.count; i++) {
+          const l1 = {
+            id: `L1-${i + 1}`, level: 1,
+            f: config.l1.f, c: config.l1.c, total: config.l1.f + config.l1.c,
+            value: 0, locked: false, carries: 0, cursor: 0, children: []
+          };
+          const l2Cnt = config.l2.counts[i] || 0;
+          for (let j = 0; j < l2Cnt; j++) {
+            l1.children.push({
+              id: `L2-${i + 1}.${j + 1}`, level: 2,
+              f: config.l2.f, c: config.l2.c, total: config.l2.f + config.l2.c,
+              value: 0, locked: false, carries: 0, cursor: 0, children: []
+            });
+          }
+          root.children.push(l1);
+        }
+
+        const tail = [];
+        for (let k = 0; k < config.tail.count; k++) {
+          tail.push({
+            id: `L${3 + k}`, level: 3 + k,
+            f: config.tail.f, c: config.tail.c, total: config.tail.f + config.tail.c,
+            value: 0, locked: false, carries: 0, autoExpanded: false
+          });
+        }
+        return { root, tail };
+      }
+
+      function simulate(totalInput) {
+        const { root, tail } = buildSystem();
+        const events = [];
+
+        function injectToTail(tailIdx, amount) {
+          if (tailIdx >= tail.length) {
+            const newLevel = 3 + tailIdx;
+            tail.push({
+              id: `L${newLevel}`, level: newLevel,
+              f: config.tail.f, c: config.tail.c, total: config.tail.f + config.tail.c,
+              value: 0, locked: false, carries: 0, autoExpanded: true
+            });
+            events.push(currentLang === 'en'
+              ? `  ⊕ Auto-expand: new single node L${newLevel} (formation ${config.tail.f} + cost ${config.tail.c})`
+              : `  ⊕ 动态自动扩层：生成单节点 L${newLevel}（门槛${config.tail.f}+成本${config.tail.c}）`);
+          }
+          const node = tail[tailIdx];
+          node.value += amount;
+          if (node.value >= node.total) {
+            const carryCount = Math.floor(node.value / node.total);
+            node.value = node.value % node.total;
+            node.carries += carryCount;
+            events.push(currentLang === 'en'
+              ? `[Linear tail] ${node.id} filled → carry to L${node.level + 1} +${carryCount}`
+              : `[线性尾链] ${node.id} 满额进位 → 向 L${node.level + 1} +${carryCount}`);
+            injectToTail(tailIdx + 1, carryCount);
+          }
+        }
+
+        function injectToChildren(parentNode, amount) {
+          const children = parentNode.children;
+          if (!children || children.length === 0) {
+            injectToTail(0, amount);
+            return;
+          }
+          for (let a = 0; a < amount; a++) {
+            if (config.rule === 'rule1') {
+              const target = children[parentNode.cursor];
+              target.value += 1;
+              parentNode.cursor = (parentNode.cursor + 1) % children.length;
+
+              if (children.every(ch => ch.value >= ch.total)) {
+                events.push(currentLang === 'en'
+                  ? `[Rule 1] All ${children.length} children of ${parentNode.id} are ready → advance together`
+                  : `[规则1] ${parentNode.id} 下属 ${children.length} 个节点齐备消耗 → 集体推进`);
+                children.forEach(ch => {
+                  ch.value -= ch.total;
+                  ch.carries += 1;
+                  if (ch.children.length > 0) injectToChildren(ch, 1);
+                  else injectToTail(0, 1);
+                });
+              }
+            } else {
+              let idx = parentNode.cursor;
+              let guard = 0;
+              while (children[idx].locked && guard < children.length) {
+                idx = (idx + 1) % children.length;
+                guard++;
+              }
+              const target = children[idx];
+              target.value += 1;
+
+              if (target.value >= target.total) {
+                target.value -= target.total;
+                target.locked = true;
+                target.carries += 1;
+                events.push(currentLang === 'en'
+                  ? `[Rule 2] ${target.id} reached ${target.total} → carry +1 and lock`
+                  : `[规则2] ${target.id} 达标(${target.total}) → 进位 +1 并锁定`);
+
+                if (children.every(ch => ch.locked)) {
+                  children.forEach(ch => (ch.locked = false));
+                  parentNode.cursor = 0;
+                  events.push(currentLang === 'en'
+                    ? `  ★ All children of ${parentNode.id} crossed → whole group unlocked`
+                    : `  ★ ${parentNode.id} 子节点全部过槛 → 整组解锁`);
+                } else {
+                  parentNode.cursor = (idx + 1) % children.length;
+                }
+
+                if (target.children.length > 0) injectToChildren(target, 1);
+                else injectToTail(0, 1);
+              }
+            }
+          }
+        }
+
+        root.value += totalInput;
+        if (root.value >= root.total) {
+          const carryFromRoot = Math.floor(root.value / root.total);
+          root.value = root.value % root.total;
+          root.carries += carryFromRoot;
+          events.push(currentLang === 'en'
+            ? `L0 root reached threshold → distribute +${carryFromRoot} to L1`
+            : `L0 根节点累计达标 → 向 L1 分发 +${carryFromRoot}`);
+          injectToChildren(root, carryFromRoot);
+        }
+
+        return { root, tail, events };
+      }
+
+      function renderChip(node) {
+        let cls = 'chip-zero', status;
+        if (node.locked) { cls = 'chip-locked'; status = currentLang === 'en' ? 'Locked' : '锁定'; }
+        else if (node.value === 0) { cls = 'chip-zero'; status = currentLang === 'en' ? 'Zero' : '零值'; }
+        else if (node.value < node.f) { cls = 'chip-sub'; status = currentLang === 'en' ? 'Subcritical' : '亚临界'; }
+        else if (node.value < node.total) { cls = 'chip-latent'; status = currentLang === 'en' ? 'Latent' : '潜伏态'; }
+        else { cls = 'chip-ready'; status = currentLang === 'en' ? 'Ready' : '齐备待进'; }
+        const autoCls = node.autoExpanded ? 'chip-auto' : '';
+
+        const titleTxt = currentLang === 'en'
+          ? `${node.id} | form ${node.f} + cost ${node.c} = ${node.total} | carries ${node.carries}`
+          : `${node.id} | 门槛${node.f}+成本${node.c}=${node.total} | 进位${node.carries}次`;
+        const carriesLbl = currentLang === 'en' ? `car ${node.carries}` : `进${node.carries}`;
+
+        return `<div class="node-chip ${cls} ${autoCls}" title="${titleTxt}">
+          <div class="n-id">${node.id}${node.autoExpanded ? '*' : ''}</div>
+          <div class="n-val">${node.value}</div>
+          <div class="n-meta">${status} · ${carriesLbl}</div>
+        </div>`;
+      }
+
+      function runCalc() {
+        syncConfigFromUI();
+        const num = parseInt(elDecInput.value, 10);
+        if (isNaN(num) || num < 0) {
+          elVisualBanner.classList.remove('active');
+          elLogBox.textContent = currentLang === 'en'
+            ? '⚠️ Please enter a non-negative integer.'
+            : '⚠️ 请输入大于等于 0 的整数。';
+          return;
+        }
+
+        const { root, tail, events } = simulate(num);
+        const topLevel = tail[tail.length - 1].level;
+
+        if (currentLang === 'en') {
+          elVisualHeading.textContent = `Input ${num} | ${L(RULE_NAMES[config.rule])} | Highest level reached L${topLevel}`;
+          elVisualBadge.textContent = `Expanded to L${topLevel}`;
+        } else {
+          elVisualHeading.textContent = `输入资源 ${num} ｜ ${L(RULE_NAMES[config.rule])} ｜ 当前最高到达 L${topLevel}`;
+          elVisualBadge.textContent = `共扩展至 L${topLevel} 层`;
+        }
+
+        const l1Html = root.children.map(l1 => {
+          const l2Html = l1.children.length > 0
+            ? l1.children.map(l2 => renderChip(l2)).join('')
+            : `<span class="l2-empty">${currentLang === 'en' ? 'direct to L3' : '直连至 L3'}</span>`;
+          return `<div class="l1-branch-box">
+            ${renderChip(l1)}
+            <div class="branch-arrow">↓ ${currentLang === 'en' ? 'L2 branches' : 'L2 分支'}</div>
+            <div class="l2-children-row">${l2Html}</div>
+          </div>`;
+        }).join('');
+
+        const tailHtml = tail.map((node, idx) =>
+          (idx > 0 ? `<span class="chain-arrow">→</span>` : '') + renderChip(node)
+        ).join('');
+
+        elTreeRender.innerHTML = `
+          ${renderChip(root)}
+          <div class="branch-arrow">↓ ${currentLang === 'en' ? `Branch to L1 (${root.children.length} branches)` : `分叉至 L1（${root.children.length} 支）`}</div>
+          <div class="tree-l1-row">${l1Html}</div>
+          <div class="branch-arrow">↓ ${currentLang === 'en' ? 'Aggregate into L3+ linear tail (no further branching; formation & cost retained)' : '汇聚至 L3+ 线性延伸尾链（不再分叉，保留建制与成本）'}</div>
+          <div class="linear-chain-box">
+            <div class="linear-chain-title">${currentLang === 'en' ? 'High-order single-node linear carry chain (* = auto-expanded beyond preset)' : '高阶单节点线性进位链（带 * 号为超预置自动扩层）'}</div>
+            <div class="linear-chain-row">${tailHtml}</div>
+          </div>
+        `;
+        elVisualBanner.classList.add('active');
+
+        const head = currentLang === 'en'
+          ? [
+              `Input: ${num} | Rule: ${L(RULE_NAMES[config.rule])} | Top level: L${topLevel}`,
+              `L0 conservation check: remainder(${root.value}) + carries(${root.carries}) × total(${root.total}) = ${root.value + root.carries * root.total}`,
+              `────────────────────────────────────────────────────`,
+              events.length ? events.slice(-60).join('\n') : '(no carry events triggered by this input)'
+            ]
+          : [
+              `推演输入：${num} ｜ 规则：${L(RULE_NAMES[config.rule])} ｜ 最高层级：L${topLevel}`,
+              `L0 守恒核验：剩余(${root.value}) + 进位(${root.carries}) × 总消耗(${root.total}) = ${root.value + root.carries * root.total}`,
+              `────────────────────────────────────────────────────`,
+              events.length ? events.slice(-60).join('\n') : '（当前输入未触发进位事件）'
+            ];
+
+        if (events.length > 60) {
+          head.push(currentLang === 'en'
+            ? `...(${events.length} events total, showing last 60)`
+            : `...（共 ${events.length} 条事件，仅显示最后 60 条）`);
+        }
+        elLogBox.textContent = head.join('\n');
+      }
+
+      document.getElementById('param-toggle').addEventListener('click', () => {
+        paramCollapsed = !paramCollapsed;
+        document.getElementById('param-body').classList.toggle('collapsed', paramCollapsed);
+        updateCollapseTitles();
+      });
+      document.getElementById('calc-toggle').addEventListener('click', () => {
+        calcCollapsed = !calcCollapsed;
+        document.getElementById('calc-body').classList.toggle('collapsed', calcCollapsed);
+        updateCollapseTitles();
+      });
+      document.getElementById('doc-toggle').addEventListener('click', () => {
+        docCollapsed = !docCollapsed;
+        document.getElementById('doc-body').classList.toggle('collapsed', docCollapsed);
+        updateCollapseTitles();
+      });
+
+      elL1Count.addEventListener('change', () => {
+        syncConfigFromUI();
+        renderL2Selectors();
+        updateTotalsAndSummary();
+      });
+      [elRuleSelect, elL0F, elL0C, elL1F, elL1C, elL2F, elL2C, elTailCount, elTailF, elTailC].forEach(el => {
+        el.addEventListener('input', syncConfigFromUI);
+      });
+
+      document.getElementById('save-btn').addEventListener('click', () => {
+        syncConfigFromUI();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        alert(currentLang === 'en'
+          ? '✅ Configuration saved locally!'
+          : '✅ 配置已保存到本地浏览器！');
+      });
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        const msg = currentLang === 'en'
+          ? 'Reset to default configuration?'
+          : '确认重置为默认配置？';
+        if (!confirm(msg)) return;
+        config = {
+          rule: 'rule1',
+          l0: { f: 2, c: 1 },
+          l1: { count: 3, f: 2, c: 1 },
+          l2: { counts: [2, 3, 1], f: 2, c: 1 },
+          tail: { count: 2, f: 3, c: 1 }
+        };
+        localStorage.removeItem(STORAGE_KEY);
+        syncUIFromConfig();
+      });
+
+      document.getElementById('calc-btn').addEventListener('click', runCalc);
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        elDecInput.value = '';
+        elVisualBanner.classList.remove('active');
+        elLogBox.textContent = currentLang === 'en' ? 'Cleared.' : '已清空。';
+      });
+      elDecInput.addEventListener('keydown', e => { if (e.key === 'Enter') runCalc(); });
+      document.querySelectorAll('[data-ex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          elDecInput.value = btn.getAttribute('data-ex');
+          runCalc();
+        });
+      });
+
+      // 启动
+      loadConfig();
+      syncUIFromConfig();
+      const savedLang = localStorage.getItem(LANG_KEY) || 'zh';
+      applyLang(savedLang);
+    })();
+  </script>
+</body>
+</html>

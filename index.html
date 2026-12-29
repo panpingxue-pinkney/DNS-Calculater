@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNS Interactive Demonstrations | 耗散数制交互演示导航</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #f4f7fb 0%, #e9eef5 100%);
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .wrapper {
+      width: 100%;
+      max-width: 1040px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 36px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .brand h1 {
+      font-size: 1.75rem;
+      color: #0f2b46;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      font-size: 0.95rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: #e2e8f0;
+      border-radius: 99px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn.active {
+      background: #0f2b46;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 43, 70, 0.25);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 14px rgba(15, 43, 70, 0.05);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(15, 43, 70, 0.1);
+      border-color: #93c5fd;
+    }
+    .card-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+      width: fit-content;
+    }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
+    .b-purple { background: #ede9fe; color: #6d28d9; }
+    .b-orange { background: #ffedd5; color: #c2410c; }
+
+    .card h2 {
+      font-size: 1.18rem;
+      color: #0f2b46;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .card .en-sub {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 14px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+    .card p.desc {
+      font-size: 0.9rem;
+      color: #334155;
+      line-height: 1.65;
+      margin-bottom: 20px;
+      flex-grow: 1;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #0066cc;
+    }
+    .card:hover .arrow {
+      transform: translateX(4px);
+    }
+    .arrow { transition: transform 0.2s; }
+
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #64748b;
+      line-height: 1.7;
+      margin-top: auto;
+      padding-top: 20px;
+      border-top: 1px solid #cbd5e1;
+    }
+    footer a {
+      color: #0f2b46;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <header>
+      <div class="brand">
+        <h1 data-zh="DNS 耗散数制 · 交互演示门户" data-en="DNS Interactive Demonstrations">DNS 耗散数制 · 交互演示门户</h1>
+        <p data-zh="一套探索“建制成本、嵌套分叉与不可逆损耗”的最小演示棋盘集合"
+           data-en="A minimal suite of interactive game boards exploring cost-bearing, branching, and irreversible dissipation in numeral systems.">
+          一套探索“建制成本、嵌套分叉与不可逆损耗”的最小演示棋盘集合
+        </p>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language Switch">
+        <button class="lang-btn active" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- 卡片 1：单线有成本 -->
+      <a class="card" href="dns_calculator.html">
+        <div>
+          <span class="card-badge b-blue">Demo 01 · Linear</span>
+          <h2 data-zh="DNS 有成本的异构进制 计算演示"
+              data-en="DNS Cost-Bearing Heterogeneous Numeral System Demo">
+            DNS 有成本的异构进制 计算演示
+          </h2>
+          <div class="en-sub"
+               data-zh="DNS: Cost-Bearing Heterogeneous Numeral System"
+               data-en="DNS: Cost-Bearing Heterogeneous Numeral System">
+            DNS: Cost-Bearing Heterogeneous Numeral System
+          </div>
+          <p class="desc"
+             data-zh="基础单线异构模型。每一阶可独立设定建制（门槛）与额外成本，直观展示零值、亚临界、潜伏态与进位跃迁。"
+             data-en="Foundational linear heterogeneous model. Each level defines its own formation threshold and extra cost, visualizing zero, subcritical, latent, and carry states.">
+            基础单线异构模型。每一阶可独立设定建制（门槛）与额外成本，直观展示零值、亚临界、潜伏态与进位跃迁。
+          </p>
+        </div>
+        <div class="card-footer">
+          <span data-zh="打开演示器" data-en="Launch Demo">打开演示器</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <!-- 卡片 2：树状分叉 -->
+      <a class="card" href="dns_tree_extended.html">
+        <div>
+          <span class="card-badge b-purple">Demo 02 · Branching</span>
+          <h2 data-zh="DNS 有成本的异构分叉进制 计算演示"
+              data-en="DNS Heterogeneous Branching Numeral System Demo">
+            DNS 有成本的异构分叉进制 计算演示
+          </h2>
+          <div class="en-sub"
+               data-zh="DNS: Cost-Bearing Heterogeneous Branching Numeral System"
+               data-en="DNS: Cost-Bearing Heterogeneous Branching Numeral System">
+            DNS: Cost-Bearing Heterogeneous Branching Numeral System
+          </div>
+          <p class="desc"
+             data-zh="三层树状嵌套分叉（L0 → L1 → L2）结合 L3+ 高阶线性自动扩层尾链。支持“同组齐备齐进”与“按序锁定”两种策略切换。"
+             data-en="3-layer nested branching (L0 → L1 → L2) coupled with an auto-expanding linear tail (L3+). Supports synchronized carry and sequential locking strategies.">
+            三层树状嵌套分叉（L0 → L1 → L2）结合 L3+ 高阶线性自动扩层尾链。支持“同组齐备齐进”与“按序锁定”两种策略切换。
+          </p>
+        </div>
+        <div class="card-footer">
+          <span data-zh="打开演示器" data-en="Launch Demo">打开演示器</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <!-- 卡片 3：耗散双账本 -->
+      <a class="card" href="dns_dissipation_calculator_v5.html">
+        <div>
+          <span class="card-badge b-orange">Demo 03 · Dissipative</span>
+          <h2 data-zh="DNS 有成本有损耗的异构进制 计算演示"
+              data-en="DNS Cost-Bearing &amp; Dissipative Numeral System Demo">
+            DNS 有成本有损耗的异构进制 计算演示
+          </h2>
+          <div class="en-sub"
+               data-zh="DNS: Cost-Bearing and Dissipative Heterogeneous Numeral System"
+               data-en="DNS: Cost-Bearing and Dissipative Heterogeneous Numeral System">
+            DNS: Cost-Bearing and Dissipative Heterogeneous Numeral System
+          </div>
+          <p class="desc"
+             data-zh="引入双账本（总量 A 恒定，可利用量 U 递减）与显式“仓”闭环。支持小数级进/退位损耗（c1, c2），直观演示反复进退位循环下的不可逆耗散。"
+             data-en="Introduces dual ledgers (constant A vs. active U) and an explicit warehouse pool. Supports decimal carry/borrow losses (c1, c2) to demonstrate irreversible dissipation across cycles.">
+            引入双账本（总量 A 恒定，可利用量 U 递减）与显式“仓”闭环。支持小数级进/退位损耗（c1, c2），直观演示反复进退位循环下的不可逆耗散。
+          </p>
+        </div>
+        <div class="card-footer">
+          <span data-zh="打开演示器" data-en="Launch Demo">打开演示器</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+    </main>
+
+    <footer>
+      <p>Author: <strong>Feiyue Pan (Pinkney Pan / 平靴)</strong> · Independent Researcher</p>
+      <p>
+        ORCID: <a href="https://orcid.org/0009-0009-1345-8487" target="_blank" rel="noopener">0009-0009-1345-8487</a>
+        &nbsp;|&nbsp;
+        GitHub: <a href="https://github.com/panpingxue-pinkney" target="_blank" rel="noopener">panpingxue-pinkney</a>
+        &nbsp;|&nbsp;
+        License: MIT
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const LANG_KEY = 'dns_lang';
+      const btns = document.querySelectorAll('.lang-btn');
+      const nodes = document.querySelectorAll('[data-zh][data-en]');
+
+      function setLang(lang) {
+        btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-lang') === lang));
+        nodes.forEach(el => {
+          el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh');
+        });
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        localStorage.setItem(LANG_KEY, lang);   // ← 传给计算器
+      }
+
+      btns.forEach(b => {
+        b.addEventListener('click', () => setLang(b.getAttribute('data-lang')));
+      });
+
+      // 启动时读取已保存的语言（从计算器返回门户时保持一致）
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'en' || saved === 'zh') setLang(saved);
+    })();
+  </script>
+</body>
+</html>

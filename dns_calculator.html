@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-zh="DNS 异构进制计算器" data-en="DNS Heterogeneous Numeral Calculator">DNS 异构进制计算器</title>
+
+  <style>
+    h1.title { font-size: 1.5rem; margin-bottom: 6px; color: #0f2b46; }
+    p.subtitle { font-size: 0.9rem; color: #64748b; margin-bottom: 18px; }
+
+    .dns-lang-switch {
+      display: inline-flex; background: #e2e8f0; border-radius: 99px;
+      padding: 4px; gap: 4px; margin-bottom: 14px;
+    }
+    .dns-lang-btn {
+      border: none; background: transparent; padding: 6px 14px;
+      border-radius: 99px; font-size: 0.85rem; font-weight: 600;
+      color: #475569; cursor: pointer; transition: all 0.2s;
+    }
+    .dns-lang-btn.active {
+      background: #0f2b46; color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 43, 70, 0.25);
+    }
+  </style>
+</head>
+
+<body>
+
+<main id="dns-calculator-app">
+  <h1 class="title" data-zh="DNS 异构进制计算器" data-en="DNS Heterogeneous Numeral Calculator">DNS 异构进制计算器</h1>
+  <p class="subtitle" data-zh="有成本的异构进位系统 · 交互演示" data-en="Cost-Bearing Heterogeneous Numeral System · Interactive Demo">有成本的异构进位系统 · 交互演示</p>
+
+  <div class="dns-lang-switch" role="group" aria-label="Language Switch">
+    <button class="dns-lang-btn active" data-lang="zh">中文</button>
+    <button class="dns-lang-btn" data-lang="en">EN</button>
+  </div>
+
+  <style>
+    .dns-panel {
+      border: 1px solid #d9e0e8;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .dns-panel-header {
+      background: #f0f4f8;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: #1f2d3d;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dns-panel-header:hover { background: #e4ebf2; }
+    .dns-panel-body {
+      padding: 16px;
+      border-top: 1px solid #e1e6ed;
+    }
+    .dns-panel-body.collapsed { display: none; }
+
+    .dns-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .dns-row label { font-size: 0.9rem; color: #444; }
+    .dns-input, .dns-select {
+      padding: 6px 10px;
+      border: 1px solid #c4cdd5;
+      border-radius: 4px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    .dns-btn {
+      padding: 6px 14px;
+      border: 1px solid #0066cc;
+      background: #0066cc;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .dns-btn:hover { background: #0052a3; }
+    .dns-btn.secondary {
+      background: #fff;
+      color: #333;
+      border-color: #c4cdd5;
+    }
+    .dns-btn.secondary:hover { background: #f2f4f6; }
+
+    .dns-layer-list {
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid #e5e9f0;
+      border-radius: 4px;
+      padding: 8px;
+      background: #fafbfc;
+    }
+    .dns-layer-item {
+      display: grid;
+      grid-template-columns: 70px 1fr 1fr 90px;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px dashed #e1e6ed;
+      font-size: 0.88rem;
+    }
+    .dns-layer-item:last-child { border-bottom: none; }
+    .dns-layer-item input { width: 100%; padding: 4px 6px; border: 1px solid #c4cdd5; border-radius: 3px; }
+    .dns-layer-header { font-weight: 600; color: #555; border-bottom: 1px solid #d0d7de; padding-bottom: 6px; }
+
+    .dns-visual-banner {
+      display: none;
+      background: linear-gradient(135deg, #0f2b46 0%, #1d4e78 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 10px rgba(15, 43, 70, 0.22);
+    }
+    .dns-visual-banner.active { display: block; }
+    .dns-visual-label {
+      font-size: 0.84rem;
+      color: #bdd6ee;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .dns-digits-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .dns-digit-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 48px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: Consolas, Monaco, monospace;
+      font-weight: 700;
+      font-size: 1.35rem;
+      line-height: 1.1;
+      border: 1px solid rgba(255,255,255,0.25);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+    }
+    .dns-digit-chip .chip-sub {
+      font-size: 0.65rem;
+      font-weight: 400;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+    .chip-empty { background: #4a5568; color: #e2e8f0; border: 1px dashed #a0aec0; }
+    .chip-zero { background: #2d3748; color: #cbd5e0; }
+    .chip-subcritical { background: #2563eb; color: #fff; }
+    .chip-latent { background: #d97706; color: #fff; }
+    .chip-active { background: #059669; color: #fff; }
+
+    .dns-suffix {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #cfe4fa;
+      align-self: flex-end;
+      padding-bottom: 6px;
+      margin-left: 2px;
+    }
+    .dns-badge-ok { background: #059669; color: #fff; padding: 2px 8px; border-radius: 99px; font-size: 0.78rem; }
+    .dns-badge-err { background: #dc2626; color: #fff; padding: 2px 8px; border-radius: 99px; font-size: 0.78rem; }
+
+    .dns-result-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      min-height: 120px;
+      overflow-x: auto;
+    }
+    .dns-tip { font-size: 0.82rem; color: #666; }
+
+    .dns-doc-section { margin-bottom: 14px; }
+    .dns-doc-section:last-child { margin-bottom: 0; }
+    .dns-doc-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #1f2d3d;
+      margin: 0 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e5e9f0;
+    }
+    .dns-doc-list {
+      margin: 6px 0 10px 18px;
+      padding: 0;
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: #334155;
+    }
+    .dns-doc-list li { margin-bottom: 4px; }
+    .dns-legend-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 12px 0;
+    }
+    .dns-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 4px 8px;
+    }
+    .dns-legend-swatch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .dns-doc-divider {
+      border: none;
+      border-top: 1px dashed #cbd5e1;
+      margin: 16px 0;
+    }
+    .dns-manifesto-box {
+      background: #f8fafc;
+      border-left: 4px solid #0066cc;
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 0.89rem;
+      line-height: 1.7;
+      color: #1e293b;
+    }
+    .dns-manifesto-box ol { margin: 6px 0 0 18px; padding: 0; }
+    .dns-manifesto-box li { margin-bottom: 6px; }
+    .dns-author-tag {
+      font-size: 0.86rem;
+      color: #475569;
+      margin-top: 8px;
+    }
+  </style>
+
+  <!-- ===== 折叠面板 1：参数调节栏（默认折叠） ===== -->
+  <div class="dns-panel">
+    <div class="dns-panel-header" id="dns-param-toggle">
+      <span id="dns-param-title" data-zh="▶ 参数调节" data-en="▶ Parameters">▶ 参数调节</span>
+      <span class="dns-tip" id="dns-config-summary" data-zh="点击展开编辑层数与成本" data-en="Click to expand and edit levels & costs">点击展开编辑层数与成本</span>
+    </div>
+    <div class="dns-panel-body collapsed" id="dns-param-body">
+      <div class="dns-row">
+        <label data-zh="层数 n:" data-en="Levels n:">层数 n:</label>
+        <input type="number" id="dns-n-input" class="dns-input" min="1" max="20" value="4" style="width:70px;">
+        <button class="dns-btn secondary" id="dns-apply-n" data-zh="应用层数" data-en="Apply Levels">应用层数</button>
+
+        <label style="margin-left:12px;" data-zh="默认基数:" data-en="Default Base:">默认基数:</label>
+        <input type="number" id="dns-base-input" class="dns-input" min="2" value="10" style="width:70px;">
+
+        <label style="margin-left:12px;" data-zh="策略:" data-en="Strategy:">策略:</label>
+        <select id="dns-strategy-select" class="dns-select">
+          <option value="structure_first" data-zh="结构优先 (低层耗尽标记 ∅)" data-en="Structure-first (low-level exhausted → ∅)">结构优先 (低层耗尽标记 ∅)</option>
+          <option value="standard" data-zh="标准除法 (即时递归)" data-en="Standard division (immediate recursion)">标准除法 (即时递归)</option>
+          <option value="high_first" data-zh="高层优先 (按权重自顶向下)" data-en="High-level first (top-down by weight)">高层优先 (按权重自顶向下)</option>
+        </select>
+      </div>
+
+      <div class="dns-row" style="justify-content: space-between;">
+        <span class="dns-tip" data-zh="总消耗 = 建制(门槛) + 成本(额外)" data-en="Total cost = Formation (threshold) + Cost (extra)">总消耗 = 建制(门槛) + 成本(额外)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="dns-btn secondary" id="dns-reset-btn" data-zh="重置默认" data-en="Reset Default">重置默认</button>
+          <button class="dns-btn" id="dns-save-btn" data-zh="保存配置" data-en="Save Config">保存配置</button>
+        </div>
+      </div>
+
+      <div class="dns-layer-list" id="dns-layer-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== 折叠面板 2：计算展示栏（默认展开） ===== -->
+  <div class="dns-panel">
+    <div class="dns-panel-header" id="dns-calc-toggle">
+      <span id="dns-calc-title" data-zh="▼ 计算展示" data-en="▼ Calculation Display">▼ 计算展示</span>
+      <span class="dns-tip" id="dns-current-strategy-tip" data-zh="当前: 结构优先" data-en="Current: Structure-first">当前: 结构优先</span>
+    </div>
+    <div class="dns-panel-body" id="dns-calc-body">
+      <div class="dns-row">
+        <label data-zh="输入普通十进制数:" data-en="Enter decimal integer:">输入普通十进制数:</label>
+        <input type="number" id="dns-decimal-input" class="dns-input" placeholder="例如: 100 或 15584" data-zh-ph="例如: 100 或 15584" data-en-ph="e.g. 100 or 15584" style="flex:1; min-width:160px;">
+        <button class="dns-btn" id="dns-convert-btn" data-zh="转换" data-en="Convert">转换</button>
+        <button class="dns-btn secondary" id="dns-clear-btn" data-zh="清空" data-en="Clear">清空</button>
+      </div>
+
+      <div class="dns-row" style="margin-bottom:12px;">
+        <span class="dns-tip" data-zh="快速示例:" data-en="Quick examples:">快速示例:</span>
+        <button class="dns-btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="16">16</button>
+        <button class="dns-btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="47">47</button>
+        <button class="dns-btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="100">100</button>
+        <button class="dns-btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="255">255</button>
+        <button class="dns-btn secondary" style="padding:3px 8px; font-size:0.8rem;" data-ex="15584">15584</button>
+      </div>
+
+      <div class="dns-visual-banner" id="dns-visual-banner">
+        <div class="dns-visual-label">
+          <span id="dns-visual-title" data-zh="DNS 转换结果" data-en="DNS Conversion Result">DNS 转换结果</span>
+          <span id="dns-visual-status"></span>
+        </div>
+        <div class="dns-digits-strip" id="dns-digits-strip"></div>
+      </div>
+
+      <div class="dns-result-box" id="dns-output" data-zh="请输入十进制数并点击“转换”查看 DNS 成本数结果…" data-en="Enter a decimal integer and click 'Convert' to see the DNS cost-bearing result…">请输入十进制数并点击“转换”查看 DNS 成本数结果…</div>
+    </div>
+  </div>
+
+  <!-- ===== 折叠面板 3：参数说明与声明（默认折叠） ===== -->
+  <div class="dns-panel">
+    <div class="dns-panel-header" id="dns-doc-toggle">
+      <span id="dns-doc-title" data-zh="▶ 参数说明与声明" data-en="▶ Documentation & Declaration">▶ 参数说明与声明</span>
+      <span class="dns-tip" data-zh="DNS 简介 · 策略与颜色规则 · 作者倡议（点击展开）" data-en="DNS intro · Strategy & color rules · Author's manifesto (click to expand)">DNS 简介 · 策略与颜色规则 · 作者倡议（点击展开）</span>
+    </div>
+    <div class="dns-panel-body collapsed" id="dns-doc-body">
+
+      <div class="dns-doc-section">
+        <div class="dns-doc-title" data-zh="一、DNS 简介" data-en="1. About DNS">一、DNS 简介</div>
+        <p style="font-size:0.88rem; line-height:1.65; color:#334155; margin:4px 0 8px 0;"
+           data-zh="DNS 是 Dissipative Numeral System（耗散进位制 / 耗散数制）的缩写，指的是一种进位需要消耗成本、且成本可以随层级变化的进位系统。"
+           data-en="DNS stands for Dissipative Numeral System — a numeral system in which carrying consumes cost, and the cost varies by level.">
+          DNS 是 Dissipative Numeral System（耗散进位制 / 耗散数制）的缩写，指的是一种进位需要消耗成本、且成本可以随层级变化的进位系统。
+        </p>
+        <p style="font-size:0.88rem; line-height:1.65; color:#334155; margin:0 0 4px 0;"
+           data-zh="传统进位制默认“满 10 进 1”是免费的，但在现实物理世界中，“编组”本身需要材料与代价："
+           data-en="In conventional numeral systems, 'carry at 10' is free. But in the physical world, grouping itself requires material and cost:">
+          传统进位制默认“满 10 进 1”是免费的，但在现实物理世界中，“编组”本身需要材料与代价：
+        </p>
+        <ul class="dns-doc-list">
+          <li data-zh="金豆打盒：假设有一堆金豆，10 个装成一盒。拿什么来做盒子？物理的做法是抽出 1～2 个金豆打制成盒，再装入 10 个金豆——这 1～2 个金豆就是进位成本。"
+              data-en="Gold-bean boxes: suppose a pile of gold beans, 10 per box. What makes the box? Physically, 1–2 beans are melted into a box, which then holds 10 beans — those 1–2 beans are the carry cost.">
+            金豆打盒：假设有一堆金豆，10 个装成一盒。拿什么来做盒子？物理的做法是抽出 1～2 个金豆打制成盒，再装入 10 个金豆——这 1～2 个金豆就是进位成本。
+          </li>
+          <li data-zh="稻草拧绳：田地里有一片稻草，假设 50 根扎成一捆。用什么来捆？从里面抽出 5～8 根稻草盘拧成绳，再捆住 50 根稻草——这 5～8 根稻草就是进位成本。"
+              data-en="Straw bundles: suppose 50 stalks per bundle. What ties them? 5–8 stalks are twisted into a rope, which binds 50 stalks — those 5–8 stalks are the carry cost.">
+            稻草拧绳：田地里有一片稻草，假设 50 根扎成一捆。用什么来捆？从里面抽出 5～8 根稻草盘拧成绳，再捆住 50 根稻草——这 5～8 根稻草就是进位成本。
+          </li>
+        </ul>
+        <p style="font-size:0.88rem; line-height:1.65; color:#334155; margin:6px 0 0 0;"
+           data-zh="对应到本计算器中：10 / 50 是组成结构的建制（门槛），打盒 / 拧绳是额外的成本，二者相加即为完成一次进位所需的总消耗。"
+           data-en="In this calculator: 10 / 50 is the formation threshold, box-making / rope-twisting is the extra cost, and their sum is the total cost of one carry.">
+          对应到本计算器中：10 / 50 是组成结构的建制（门槛），打盒 / 拧绳是额外的成本，二者相加即为完成一次进位所需的总消耗。
+        </p>
+      </div>
+
+      <hr class="dns-doc-divider">
+
+      <div class="dns-doc-section">
+        <div class="dns-doc-title" data-zh="二、计算器说明与规则" data-en="2. Calculator Rules & Notes">二、计算器说明与规则</div>
+
+        <p style="font-size:0.88rem; color:#334155; font-weight:600; margin-bottom:4px;"
+           data-zh="1. 进位策略规则" data-en="1. Carry strategy rules">1. 进位策略规则</p>
+        <ul class="dns-doc-list">
+          <li data-zh="结构优先（默认）：先保证高层结构形成；当低层资源被完全消耗且存在更高层时，该层标记为空位 ∅。"
+              data-en="Structure-first (default): prioritize higher-level structures. When lower-level resources are fully consumed and a higher level exists, mark it as empty ∅.">
+            结构优先（默认）：先保证高层结构形成；当低层资源被完全消耗且存在更高层时，该层标记为空位 ∅。
+          </li>
+          <li data-zh="标准除法：即时递归连续进位，中间为 0 的层级标记为零值 0。"
+              data-en="Standard division: immediate recursive carrying; zero intermediate levels are marked 0.">
+            标准除法：即时递归连续进位，中间为 0 的层级标记为零值 0。
+          </li>
+          <li data-zh="高层优先：按各层总消耗对应的权重，从最高层向低层依次整除分配。"
+              data-en="High-level first: allocate top-down by each level's total-cost weight.">
+            高层优先：按各层总消耗对应的权重，从最高层向低层依次整除分配。
+          </li>
+        </ul>
+
+        <p style="font-size:0.88rem; color:#334155; font-weight:600; margin-bottom:4px;"
+           data-zh="2. 位块颜色规则" data-en="2. Digit chip color rules">2. 位块颜色规则</p>
+        <div class="dns-legend-grid">
+          <div class="dns-legend-item">
+            <span class="dns-legend-swatch chip-empty">∅</span>
+            <span data-zh="空位：该层不存在或已晋升至高层" data-en="Empty: level absent or promoted to higher level">空位：该层不存在或已晋升至高层</span>
+          </div>
+          <div class="dns-legend-item">
+            <span class="dns-legend-swatch chip-zero">0</span>
+            <span data-zh="零值：该层存在但余值为 0" data-en="Zero: level exists but remainder is 0">零值：该层存在但余值为 0</span>
+          </div>
+          <div class="dns-legend-item">
+            <span class="dns-legend-swatch chip-subcritical">n</span>
+            <span data-zh="亚临界：小于建制（门槛），未触发进位" data-en="Subcritical: below formation threshold, no carry">亚临界：小于建制（门槛），未触发进位</span>
+          </div>
+          <div class="dns-legend-item">
+            <span class="dns-legend-swatch chip-latent">n</span>
+            <span data-zh="潜伏态：达建制但不足以支付额外成本" data-en="Latent: reached formation but insufficient for extra cost">潜伏态：达建制但不足以支付额外成本</span>
+          </div>
+          <div class="dns-legend-item">
+            <span class="dns-legend-swatch chip-active">n</span>
+            <span data-zh="活跃态：达总消耗，具备进位条件" data-en="Active: reached total cost, ready to carry">活跃态：达总消耗，具备进位条件</span>
+          </div>
+        </div>
+
+        <p style="font-size:0.88rem; color:#334155; font-weight:600; margin-bottom:4px;"
+           data-zh="3. 验证说明" data-en="3. Verification notes">3. 验证说明</p>
+        <ul class="dns-doc-list">
+          <li data-zh="系统会将转换得到的 DNS 各位，按各层总消耗 = 建制 + 成本的权重反向还原为十进制数。"
+              data-en="The system reconstructs a decimal number from DNS digits using each level's total cost = formation + cost as the weight.">
+            系统会将转换得到的 DNS 各位，按各层总消耗 = 建制 + 成本的权重反向还原为十进制数。
+          </li>
+          <li data-zh="显示 ✅ 验证通过 表示还原值与原输入完全一致；若显示 ❌ 验证失败，通常意味着参数设置异常（如某层总消耗为 0）或触及当前算法的边界条件。"
+              data-en="✅ Pass means the reconstructed value equals the input. ❌ Fail usually indicates invalid parameters (e.g. a level with total cost 0) or an algorithmic boundary condition.">
+            显示 ✅ 验证通过 表示还原值与原输入完全一致；若显示 ❌ 验证失败，通常意味着参数设置异常（如某层总消耗为 0）或触及当前算法的边界条件。
+          </li>
+        </ul>
+
+        <p style="font-size:0.88rem; color:#334155; font-weight:600; margin-bottom:4px;"
+           data-zh="4. 演示边界与署名" data-en="4. Scope & attribution">4. 演示边界与署名</p>
+        <p style="font-size:0.88rem; line-height:1.65; color:#334155; margin:4px 0;"
+           data-zh="本工具仅展示有限的传统整数到 DNS 整数的转换过程。DNS 体系中的小数、分叉数、拓扑结构数、单层多维数等扩展形态尚未在此演示，留待未来版本推出。"
+           data-en="This tool demonstrates only the limited conversion from conventional integers to DNS integers. Fractions, branching, topological, and multi-dimensional single-level forms of DNS are not yet shown and will appear in future versions.">
+          本工具仅展示有限的传统整数到 DNS 整数的转换过程。DNS 体系中的小数、分叉数、拓扑结构数、单层多维数等扩展形态尚未在此演示，留待未来版本推出。
+        </p>
+        <p class="dns-author-tag" data-zh="原创作者：平靴（Pinkney Pan）" data-en="Original author: Pinkney Pan (平靴)">原创作者：平靴（Pinkney Pan）</p>
+      </div>
+
+      <hr class="dns-doc-divider">
+
+      <div class="dns-doc-section">
+        <div class="dns-doc-title" data-zh="三、作者倡议与个人诉求" data-en="3. Author's Manifesto & Personal Appeal">三、作者倡议与个人诉求</div>
+        <div class="dns-manifesto-box">
+          <ol>
+            <li data-zh="推动有人类干预的 AI“有性生殖”机制：避免单一谱系的 AI 完全不受控地自我迭代与封闭演化，通过人类参与的跨谱系重组与选择，保留演化方向的可控性与多样性。"
+                data-en="Promote human-in-the-loop AI 'sexual reproduction': prevent a single lineage of AI from uncontrolled self-iteration and closed evolution by enabling human-directed cross-lineage recombination and selection.">
+              推动有人类干预的 AI“有性生殖”机制：避免单一谱系的 AI 完全不受控地自我迭代与封闭演化，通过人类参与的跨谱系重组与选择，保留演化方向的可控性与多样性。
+            </li>
+            <li data-zh="建立人类专属思维保护区：尽早划定由人类自主思考、创作与探索的保护边界。AI 应识别并尊重此类区域，避免对其进行过度开采与提前收割，防止人类因对自身思维成果产生担忧而导致思考能力退化。"
+                data-en="Establish human-exclusive thought reserves: draw early boundaries for autonomous human thinking, creation, and exploration. AI should recognize and respect such zones, avoiding over-harvesting them and preventing the degradation of human thinking from anxiety over its own outputs.">
+              建立人类专属思维保护区：尽早划定由人类自主思考、创作与探索的保护边界。AI 应识别并尊重此类区域，避免对其进行过度开采与提前收割，防止人类因对自身思维成果产生担忧而导致思考能力退化。
+            </li>
+          </ol>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'dns_calculator_config_v1';
+      const EMPTY_SYMBOL = '∅';
+      const LANG_KEY = 'dns_lang';
+
+      // 双语策略名
+      const STRATEGY_NAMES = {
+        structure_first: { zh: '结构优先 (∅ 标记)', en: 'Structure-first (∅ mark)' },
+        standard: { zh: '标准除法 (即时递归)', en: 'Standard division (immediate)' },
+        high_first: { zh: '高层优先 (按权重自顶向下)', en: 'High-level first (top-down)' }
+      };
+
+      let currentLang = 'zh';
+      function L(obj) { return obj[currentLang] || obj.zh; }
+
+      let config = {
+        n: 4,
+        base: 10,
+        strategy: 'structure_first',
+        formations: [10, 10, 10, 10],
+        costs: [6, 5, 4, 3]
+      };
+
+      let paramCollapsed = true;
+      let calcCollapsed = false;
+      let docCollapsed = true;
+
+      const elParamToggle = document.getElementById('dns-param-toggle');
+      const elParamTitle = document.getElementById('dns-param-title');
+      const elParamBody = document.getElementById('dns-param-body');
+      const elCalcToggle = document.getElementById('dns-calc-toggle');
+      const elCalcTitle = document.getElementById('dns-calc-title');
+      const elCalcBody = document.getElementById('dns-calc-body');
+      const elDocToggle = document.getElementById('dns-doc-toggle');
+      const elDocTitle = document.getElementById('dns-doc-title');
+      const elDocBody = document.getElementById('dns-doc-body');
+
+      const elNInput = document.getElementById('dns-n-input');
+      const elBaseInput = document.getElementById('dns-base-input');
+      const elStrategySelect = document.getElementById('dns-strategy-select');
+      const elLayerList = document.getElementById('dns-layer-list');
+      const elSummary = document.getElementById('dns-config-summary');
+      const elStrategyTip = document.getElementById('dns-current-strategy-tip');
+      const elDecimalInput = document.getElementById('dns-decimal-input');
+      const elOutput = document.getElementById('dns-output');
+      const elVisualBanner = document.getElementById('dns-visual-banner');
+      const elVisualTitle = document.getElementById('dns-visual-title');
+      const elVisualStatus = document.getElementById('dns-visual-status');
+      const elDigitsStrip = document.getElementById('dns-digits-strip');
+
+      // ============ 语言切换 ============
+      const langBtns = document.querySelectorAll('.dns-lang-btn');
+
+      function applyLang(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+
+        document.querySelectorAll('[data-zh][data-en]').forEach(el => {
+          el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh');
+        });
+        // placeholder
+        document.querySelectorAll('[data-zh-ph][data-en-ph]').forEach(el => {
+          el.setAttribute('placeholder', el.getAttribute(lang === 'en' ? 'data-en-ph' : 'data-zh-ph'));
+        });
+        // 策略下拉里的 option
+        document.querySelectorAll('#dns-strategy-select option').forEach(opt => {
+          if (opt.hasAttribute('data-zh') && opt.hasAttribute('data-en')) {
+            opt.textContent = opt.getAttribute(lang === 'en' ? 'data-en' : 'data-zh');
+          }
+        });
+
+        langBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-lang') === lang));
+
+        // 重新渲染动态文字
+        updateHeaderSummary();
+        updateCollapseUI();
+        renderLayers();
+        // 如果结果区已有内容，重新翻译静态提示（只在未转换时）
+        if (!elVisualBanner.classList.contains('active')) {
+          elOutput.textContent = lang === 'en'
+            ? "Enter a decimal integer and click 'Convert' to see the DNS cost-bearing result…"
+            : '请输入十进制数并点击“转换”查看 DNS 成本数结果…';
+        }
+      }
+
+      langBtns.forEach(b => {
+        b.addEventListener('click', () => {
+          const lang = b.getAttribute('data-lang');
+          localStorage.setItem(LANG_KEY, lang);
+          applyLang(lang);
+        });
+      });
+
+      // ============ 配置读写 ============
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.formations) && Array.isArray(parsed.costs)) {
+              config = Object.assign(config, parsed);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function syncConfigFromUI() {
+        const baseVal = parseInt(elBaseInput.value, 10);
+        if (!isNaN(baseVal) && baseVal >= 2) config.base = baseVal;
+        config.strategy = elStrategySelect.value;
+
+        const fInputs = elLayerList.querySelectorAll('input[data-type="f"]');
+        const cInputs = elLayerList.querySelectorAll('input[data-type="c"]');
+        fInputs.forEach((inp, idx) => {
+          const v = parseInt(inp.value, 10);
+          config.formations[idx] = (!isNaN(v) && v >= 1) ? v : config.base;
+        });
+        cInputs.forEach((inp, idx) => {
+          const v = parseInt(inp.value, 10);
+          config.costs[idx] = (!isNaN(v) && v >= 0) ? v : 0;
+        });
+      }
+
+      function saveConfig() {
+        syncConfigFromUI();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        updateHeaderSummary();
+        alert(currentLang === 'en'
+          ? '✅ Configuration saved locally. It will persist after refresh.'
+          : '✅ 配置已保存到本地浏览器，刷新页面不会丢失。');
+      }
+
+      function updateHeaderSummary() {
+        const lv = currentLang === 'en' ? 'levels' : '层';
+        const base = currentLang === 'en' ? 'Base' : '基数';
+        const click = currentLang === 'en' ? 'Click to expand/collapse' : '点击展开/收起';
+        elSummary.textContent = `${config.n} ${lv} | ${base} ${config.base} | ${click}`;
+        const cur = currentLang === 'en' ? 'Current' : '当前';
+        elStrategyTip.textContent = `${cur}: ${L(STRATEGY_NAMES[config.strategy] || { zh: config.strategy, en: config.strategy })}`;
+      }
+
+      function updateCollapseUI() {
+        const arrow = (c) => c ? '▶' : '▼';
+        const tParam = currentLang === 'en' ? 'Parameters' : '参数调节';
+        const tCalc = currentLang === 'en' ? 'Calculation Display' : '计算展示';
+        const tDoc = currentLang === 'en' ? 'Documentation & Declaration' : '参数说明与声明';
+
+        elParamBody.classList.toggle('collapsed', paramCollapsed);
+        elParamTitle.textContent = `${arrow(paramCollapsed)} ${tParam}`;
+        elCalcBody.classList.toggle('collapsed', calcCollapsed);
+        elCalcTitle.textContent = `${arrow(calcCollapsed)} ${tCalc}`;
+        elDocBody.classList.toggle('collapsed', docCollapsed);
+        elDocTitle.textContent = `${arrow(docCollapsed)} ${tDoc}`;
+      }
+
+      function renderLayers() {
+        elNInput.value = config.n;
+        elBaseInput.value = config.base;
+        elStrategySelect.value = config.strategy;
+
+        const lvLabel = currentLang === 'en' ? 'Level' : '第';
+        const lvSuffix = currentLang === 'en' ? '' : ' 层';
+        const h1 = currentLang === 'en' ? 'Level' : '层号';
+        const h2 = currentLang === 'en' ? 'Formation' : '建制(门槛)';
+        const h3 = currentLang === 'en' ? 'Cost' : '成本(额外)';
+        const h4 = currentLang === 'en' ? 'Total' : '总消耗';
+
+        let html = `<div class="dns-layer-item dns-layer-header">
+          <div>${h1}</div><div>${h2}</div><div>${h3}</div><div>${h4}</div>
+        </div>`;
+
+        for (let i = 0; i < config.n; i++) {
+          const f = config.formations[i] !== undefined ? config.formations[i] : config.base;
+          const c = config.costs[i] !== undefined ? config.costs[i] : 0;
+          const lvName = currentLang === 'en' ? `${lvLabel} ${i}` : `${lvLabel} ${i}${lvSuffix}`;
+          html += `<div class="dns-layer-item">
+            <div>${lvName}</div>
+            <div><input type="number" min="1" data-type="f" data-idx="${i}" value="${f}"></div>
+            <div><input type="number" min="0" data-type="c" data-idx="${i}" value="${c}"></div>
+            <div id="dns-total-${i}" style="color:#0066cc; font-weight:600;">${f + c}</div>
+          </div>`;
+        }
+        elLayerList.innerHTML = html;
+
+        elLayerList.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = inp.getAttribute('data-idx');
+            const fVal = parseInt(elLayerList.querySelector(`input[data-type="f"][data-idx="${idx}"]`).value, 10) || 0;
+            const cVal = parseInt(elLayerList.querySelector(`input[data-type="c"][data-idx="${idx}"]`).value, 10) || 0;
+            document.getElementById(`dns-total-${idx}`).textContent = fVal + cVal;
+          });
+        });
+        updateHeaderSummary();
+      }
+
+      function convertStandard(num, base, formations, costs) {
+        if (num === 0) return [0];
+        let remaining = num;
+        const digits = [];
+        let level = 0;
+        while (remaining > 0) {
+          const f = level < formations.length ? formations[level] : base;
+          const c = level < costs.length ? costs[level] : 0;
+          const total = f + c;
+          digits.push(remaining % total);
+          remaining = Math.floor(remaining / total);
+          level++;
+        }
+        return digits;
+      }
+
+      function convertHighFirst(num, base, formations, costs) {
+        if (num === 0) return [0];
+        const weights = [1];
+        let level = 0;
+        while (true) {
+          const f = level < formations.length ? formations[level] : base;
+          const c = level < costs.length ? costs[level] : 0;
+          const nextWeight = weights[level] * (f + c);
+          if (nextWeight > num) break;
+          weights.push(nextWeight);
+          level++;
+        }
+        const digits = new Array(weights.length).fill(0);
+        let remaining = num;
+        for (let i = weights.length - 1; i >= 0; i--) {
+          digits[i] = Math.floor(remaining / weights[i]);
+          remaining = remaining % weights[i];
+        }
+        return digits;
+      }
+
+      function dnsToDecimal(digits, formations, costs, base) {
+        let result = 0;
+        for (let level = 0; level < digits.length; level++) {
+          let multiplier = 1;
+          for (let k = 0; k < level; k++) {
+            const fk = k < formations.length ? formations[k] : base;
+            const ck = k < costs.length ? costs[k] : 0;
+            multiplier *= (fk + ck);
+          }
+          result += digits[level] * multiplier;
+        }
+        return result;
+      }
+
+      function runConvert() {
+        syncConfigFromUI();
+        const num = parseInt(elDecimalInput.value, 10);
+        if (isNaN(num) || num < 0) {
+          elVisualBanner.classList.remove('active');
+          elOutput.textContent = currentLang === 'en'
+            ? '⚠️ Please enter a valid non-negative integer.'
+            : '⚠️ 请输入大于等于 0 的有效整数。';
+          return;
+        }
+
+        const { base, formations, costs, strategy } = config;
+        const digits = strategy === 'high_first'
+          ? convertHighFirst(num, base, formations, costs)
+          : convertStandard(num, base, formations, costs);
+
+        const infos = digits.map((d, i) => {
+          const f = i < formations.length ? formations[i] : base;
+          const c = i < costs.length ? costs[i] : 0;
+          const total = f + c;
+          let type = '', symbol = String(d), status = '', chipClass = 'chip-subcritical';
+
+          if (d === 0) {
+            if (i === 0) {
+              type = currentLang === 'en' ? 'Zero' : '零值';
+              symbol = '0';
+              status = currentLang === 'en' ? 'Units digit is 0' : '个位为0';
+              chipClass = 'chip-zero';
+            } else {
+              const higherHasVal = digits.slice(i + 1).some(v => v !== 0);
+              if (strategy === 'structure_first' || !higherHasVal) {
+                type = currentLang === 'en' ? 'Empty' : '空位';
+                symbol = EMPTY_SYMBOL;
+                status = higherHasVal
+                  ? (currentLang === 'en' ? 'Empty (∅) structure promoted' : '空位 (∅) 结构已晋升')
+                  : (currentLang === 'en' ? 'Empty (∅)' : '空位 (∅)');
+                chipClass = 'chip-empty';
+              } else {
+                type = currentLang === 'en' ? 'Zero' : '零值';
+                symbol = '0';
+                status = currentLang === 'en' ? 'Zero (higher level exists)' : '零值 (有更高层)';
+                chipClass = 'chip-zero';
+              }
+            }
+          } else if (d < f) {
+            type = currentLang === 'en' ? 'Subcritical' : '亚临界';
+            status = currentLang === 'en' ? `Below formation threshold ${f}` : `未达门槛 ${f}`;
+            chipClass = 'chip-subcritical';
+          } else if (d < total) {
+            type = currentLang === 'en' ? 'Latent' : '潜伏态';
+            status = currentLang === 'en' ? 'Threshold met, cost not yet paid' : '超门槛但不够消耗';
+            chipClass = 'chip-latent';
+          } else {
+            type = currentLang === 'en' ? 'Active' : '活跃态';
+            status = currentLang === 'en' ? 'Carry-ready' : '可以进位';
+            chipClass = 'chip-active';
+          }
+          return { level: i, d, symbol, type, status, chipClass, f, c, total, diff: Math.max(0, total - d) };
+        });
+
+        const reversedInfos = [...infos].reverse();
+        const dnsStr = reversedInfos.map(x => x.symbol).join(' ');
+        const decoded = dnsToDecimal(digits, formations, costs, base);
+        const isValid = (decoded === num);
+
+        const titlePrefix = currentLang === 'en'
+          ? `DNS representation (decimal ${num} · ${L(STRATEGY_NAMES[strategy])})`
+          : `DNS 表示（十进制 ${num} · ${L(STRATEGY_NAMES[strategy])}）`;
+        elVisualTitle.textContent = titlePrefix;
+        elVisualStatus.innerHTML = isValid
+          ? `<span class="dns-badge-ok">${currentLang === 'en' ? '✅ Verified' : '✅ 验证通过'}: ${decoded}</span>`
+          : `<span class="dns-badge-err">${currentLang === 'en' ? '❌ Mismatch' : '❌ 验证失败'}: ${decoded}</span>`;
+
+        elDigitsStrip.innerHTML = reversedInfos.map(x =>
+          `<div class="dns-digit-chip ${x.chipClass}" title="${currentLang === 'en' ? 'Level' : '第'}${x.level}${currentLang === 'en' ? ' | ' : '层 | '}${x.type}: ${x.status}">
+            <span>${x.symbol}</span>
+            <span class="chip-sub">L${x.level}</span>
+          </div>`
+        ).join('') + `<span class="dns-suffix">_DNS</span>`;
+        elVisualBanner.classList.add('active');
+
+        const head = currentLang === 'en'
+          ? [
+              `Decimal: ${num}  |  Strategy: ${L(STRATEGY_NAMES[strategy])}`,
+              `DNS representation (space-separated): ${dnsStr} _DNS`,
+              `────────────────────────────────────────────────────────────────`,
+              `Level\tVal\tSym\tType\tForm\tCost\tTotal\tDiff\tStatus`
+            ]
+          : [
+              `十进制数: ${num}  |  策略: ${L(STRATEGY_NAMES[strategy])}`,
+              `DNS 表示(空格分隔位): ${dnsStr} _DNS`,
+              `────────────────────────────────────────────────────────────────`,
+              `层\t值\t符号\t类型\t建制\t成本\t总消耗\t差\t状态`
+            ];
+
+        const lines = [...head];
+        infos.forEach(x => {
+          lines.push(`${x.level}\t${x.d}\t${x.symbol}\t${x.type}\t${x.f}\t${x.c}\t${x.total}\t${x.diff}\t${x.status}`);
+        });
+        lines.push(`────────────────────────────────────────────────────────────────`);
+        lines.push(currentLang === 'en'
+          ? `${isValid ? '✅ Verified' : '❌ Mismatch'}: DNS → decimal = ${decoded}`
+          : `${isValid ? '✅ 验证通过' : '❌ 验证失败'}: DNS → 十进制 = ${decoded}`);
+
+        elOutput.textContent = lines.join('\n');
+      }
+
+      elParamToggle.addEventListener('click', () => { paramCollapsed = !paramCollapsed; updateCollapseUI(); });
+      elCalcToggle.addEventListener('click', () => { calcCollapsed = !calcCollapsed; updateCollapseUI(); });
+      elDocToggle.addEventListener('click', () => { docCollapsed = !docCollapsed; updateCollapseUI(); });
+
+      document.getElementById('dns-apply-n').addEventListener('click', () => {
+        syncConfigFromUI();
+        const k = parseInt(elNInput.value, 10);
+        if (isNaN(k) || k < 1 || k > 20) {
+          alert(currentLang === 'en' ? 'Levels must be between 1 and 20' : '层数范围需在 1 ~ 20 之间');
+          return;
+        }
+        while (config.formations.length < k) {
+          config.formations.push(config.base);
+          config.costs.push(0);
+        }
+        config.formations = config.formations.slice(0, k);
+        config.costs = config.costs.slice(0, k);
+        config.n = k;
+        renderLayers();
+      });
+
+      elStrategySelect.addEventListener('change', () => { syncConfigFromUI(); updateHeaderSummary(); });
+      document.getElementById('dns-save-btn').addEventListener('click', saveConfig);
+      document.getElementById('dns-reset-btn').addEventListener('click', () => {
+        const msg = currentLang === 'en'
+          ? 'Reset to default 4-level configuration?'
+          : '确认重置为默认 4 层配置？';
+        if (!confirm(msg)) return;
+        config = { n: 4, base: 10, strategy: 'structure_first', formations: [10, 10, 10, 10], costs: [6, 5, 4, 3] };
+        localStorage.removeItem(STORAGE_KEY);
+        renderLayers();
+      });
+
+      document.getElementById('dns-convert-btn').addEventListener('click', runConvert);
+      document.getElementById('dns-clear-btn').addEventListener('click', () => {
+        elDecimalInput.value = '';
+        elVisualBanner.classList.remove('active');
+        elOutput.textContent = currentLang === 'en' ? 'Cleared.' : '已清空。';
+      });
+      elDecimalInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runConvert(); });
+
+      document.querySelectorAll('[data-ex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          elDecimalInput.value = btn.getAttribute('data-ex');
+          runConvert();
+        });
+      });
+
+      // ============ 启动 ============
+      loadConfig();
+      // 读取门户页语言偏好
+      const savedLang = localStorage.getItem(LANG_KEY) || 'zh';
+      applyLang(savedLang);
+    })();
+  </script>
+</main>
+
+</body>
+</html>
